@@ -11,19 +11,23 @@ import {
 import { Disc, ChevronRight } from 'lucide-react-native';
 import { Album, ScreenRoute } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
+import { useAlbums } from '../hooks/useAlbums';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 48) / 2;
 
 interface AlbumsDirectoryScreenProps {
-  albums: Album[];
+  albums?: Album[];
   onNavigate: (route: ScreenRoute, slug?: string) => void;
 }
 
 export const AlbumsDirectoryScreen: React.FC<AlbumsDirectoryScreenProps> = ({
-  albums,
+  albums: propAlbums,
   onNavigate,
 }) => {
+  const { albums: apiAlbums, loading } = useAlbums();
+  const displayedAlbums = (apiAlbums && apiAlbums.length > 0) ? apiAlbums : (propAlbums || []);
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -34,7 +38,7 @@ export const AlbumsDirectoryScreen: React.FC<AlbumsDirectoryScreenProps> = ({
       </View>
 
       <FlatList
-        data={albums}
+        data={displayedAlbums}
         numColumns={2}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}

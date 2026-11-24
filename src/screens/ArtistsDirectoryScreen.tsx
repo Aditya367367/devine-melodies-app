@@ -10,16 +10,20 @@ import {
 import { Users, CheckCircle, ChevronRight } from 'lucide-react-native';
 import { Artist, ScreenRoute } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
+import { useArtists } from '../hooks/useArtists';
 
 interface ArtistsDirectoryScreenProps {
-  artists: Artist[];
+  artists?: Artist[];
   onNavigate: (route: ScreenRoute, slug?: string) => void;
 }
 
 export const ArtistsDirectoryScreen: React.FC<ArtistsDirectoryScreenProps> = ({
-  artists,
+  artists: propArtists,
   onNavigate,
 }) => {
+  const { artists: apiArtists } = useArtists();
+  const displayedArtists = (apiArtists && apiArtists.length > 0) ? apiArtists : (propArtists || []);
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -30,7 +34,7 @@ export const ArtistsDirectoryScreen: React.FC<ArtistsDirectoryScreenProps> = ({
       </View>
 
       <FlatList
-        data={artists}
+        data={displayedArtists}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}

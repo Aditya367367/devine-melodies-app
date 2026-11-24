@@ -23,8 +23,17 @@ import { ArtistsDirectoryScreen } from './src/screens/ArtistsDirectoryScreen';
 import { ArtistProfileScreen } from './src/screens/ArtistProfileScreen';
 import { CatalogueScreen } from './src/screens/CatalogueScreen';
 import { NowPlayingScreen } from './src/screens/NowPlayingScreen';
+import { useSongs, useAlbums, useArtists } from './src/hooks';
 
 export default function App() {
+  const { songs: catalogSongs } = useSongs();
+  const { albums: catalogAlbums } = useAlbums();
+  const { artists: catalogArtists } = useArtists();
+
+  const allSongs = (catalogSongs && catalogSongs.length > 0) ? catalogSongs : TRACKS;
+  const allAlbums = (catalogAlbums && catalogAlbums.length > 0) ? catalogAlbums : ALBUMS;
+  const allArtists = (catalogArtists && catalogArtists.length > 0) ? catalogArtists : ARTISTS;
+
   const [route, setRoute] = useState<ScreenRoute>('home');
   const [slug, setSlug] = useState<string | undefined>(undefined);
   const [history, setHistory] = useState<{ route: ScreenRoute; slug?: string }[]>([
@@ -99,17 +108,19 @@ export default function App() {
   }, []);
 
   const handleNextTrack = useCallback(() => {
-    const idx = TRACKS.findIndex(t => t.id === currentTrack.id);
+    const list = allSongs.length > 0 ? allSongs : TRACKS;
+    const idx = list.findIndex(t => t.id === currentTrack.id);
     const next = shuffle
-      ? TRACKS[Math.floor(Math.random() * TRACKS.length)]
-      : TRACKS[(idx + 1) % TRACKS.length];
+      ? list[Math.floor(Math.random() * list.length)]
+      : list[(idx + 1) % list.length];
     handlePlayTrack(next);
-  }, [currentTrack, shuffle, handlePlayTrack]);
+  }, [currentTrack, shuffle, handlePlayTrack, allSongs]);
 
   const handlePrevTrack = useCallback(() => {
-    const idx = TRACKS.findIndex(t => t.id === currentTrack.id);
-    handlePlayTrack(TRACKS[(idx - 1 + TRACKS.length) % TRACKS.length]);
-  }, [currentTrack, handlePlayTrack]);
+    const list = allSongs.length > 0 ? allSongs : TRACKS;
+    const idx = list.findIndex(t => t.id === currentTrack.id);
+    handlePlayTrack(list[(idx - 1 + list.length) % list.length]);
+  }, [currentTrack, handlePlayTrack, allSongs]);
 
   const handleCloseMiniPlayer = useCallback(() => {
     nativeAudio.closeMiniPlayer();
@@ -122,7 +133,7 @@ export default function App() {
       case 'home':
         return (
           <HomeScreen
-            tracks={TRACKS} albums={ALBUMS} artists={ARTISTS}
+            tracks={allSongs} albums={allAlbums} artists={allArtists}
             currentTrack={currentTrack} isPlaying={isPlaying}
             onPlayTrack={handlePlayTrack} onNavigate={handleNavigate}
           />
@@ -130,29 +141,29 @@ export default function App() {
       case 'songs':
         return (
           <SongsExplorerScreen
-            tracks={TRACKS} currentTrack={currentTrack}
+            tracks={allSongs} currentTrack={currentTrack}
             isPlaying={isPlaying} onPlayTrack={handlePlayTrack}
           />
         );
       case 'albums':
-        return <AlbumsDirectoryScreen albums={ALBUMS} onNavigate={handleNavigate} />;
+        return <AlbumsDirectoryScreen albums={allAlbums} onNavigate={handleNavigate} />;
       case 'album-detail': {
-        const album = ALBUMS.find(a => a.slug === slug) || ALBUMS[0];
+        const album = allAlbums.find(a => a.slug === slug) || allAlbums[0] || ALBUMS[0];
         return (
           <AlbumDetailScreen
-            album={album} allTracks={TRACKS}
+            album={album} allTracks={allSongs}
             currentTrack={currentTrack} isPlaying={isPlaying}
             onBack={handleBack} onPlayTrack={handlePlayTrack} onNavigate={handleNavigate}
           />
         );
       }
       case 'artists':
-        return <ArtistsDirectoryScreen artists={ARTISTS} onNavigate={handleNavigate} />;
+        return <ArtistsDirectoryScreen artists={allArtists} onNavigate={handleNavigate} />;
       case 'artist-detail': {
-        const artist = ARTISTS.find(a => a.slug === slug) || ARTISTS[0];
+        const artist = allArtists.find(a => a.slug === slug) || allArtists[0] || ARTISTS[0];
         return (
           <ArtistProfileScreen
-            artist={artist} allTracks={TRACKS}
+            artist={artist} allTracks={allSongs}
             currentTrack={currentTrack} isPlaying={isPlaying}
             onBack={handleBack} onPlayTrack={handlePlayTrack} onNavigate={handleNavigate}
           />
@@ -161,14 +172,14 @@ export default function App() {
       case 'catalogue':
         return (
           <CatalogueScreen
-            tracks={TRACKS} currentTrack={currentTrack}
+            tracks={allSongs} currentTrack={currentTrack}
             isPlaying={isPlaying} onPlayTrack={handlePlayTrack}
           />
         );
       default:
         return (
           <HomeScreen
-            tracks={TRACKS} albums={ALBUMS} artists={ARTISTS}
+            tracks={allSongs} albums={allAlbums} artists={allArtists}
             currentTrack={currentTrack} isPlaying={isPlaying}
             onPlayTrack={handlePlayTrack} onNavigate={handleNavigate}
           />

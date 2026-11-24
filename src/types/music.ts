@@ -48,10 +48,49 @@ export interface Track {
   baseFrequency: number;
   bpm: number;
   isFeatured?: boolean;
+  isTrending?: boolean;
+  audioUrl?: string;
   trendingRank?: number;
   backstory: string;
   producerCredits: string;
   lyrics: LyricLine[];
+}
+
+export interface HomeScreenConfig {
+  id?: number;
+  title: string;
+  subtitle: string;
+  heroImageUrl?: string | null;
+  featuredSong?: Track | null;
+  primaryButtonText: string;
+  secondaryButtonText: string;
+  secondaryRoute: ScreenRoute;
+}
+
+export interface AppBranding {
+  id?: number;
+  siteName: string;
+  tagline: string;
+  siteDescription: string;
+  logoUrl?: string | null;
+  faviconUrl?: string | null;
+  contactEmail: string;
+  contactPhone: string;
+  contactAddress: string;
+  spotifyUrl?: string;
+  appleMusicUrl?: string;
+  youtubeUrl?: string;
+  instagramUrl?: string;
+}
+
+export interface PaginatedResponse<T> {
+  count: number;
+  totalPages: number;
+  currentPage: number;
+  pageSize: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
 }
 
 export interface AlbumTrackEntry {
@@ -61,6 +100,7 @@ export interface AlbumTrackEntry {
   featuredVocalist: string;
   durationFormatted: string;
   durationSec: number;
+  audioUrl?: string;
 }
 
 export interface Album {

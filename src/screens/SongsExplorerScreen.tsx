@@ -7,13 +7,15 @@ import {
   TouchableOpacity,
   FlatList,
   StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
 import { Search, Play, Pause, Disc, Filter } from 'lucide-react-native';
 import { Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
+import { useSongs } from '../hooks/useSongs';
 
 interface SongsExplorerScreenProps {
-  tracks: Track[];
+  tracks?: Track[];
   currentTrack: Track;
   isPlaying: boolean;
   onPlayTrack: (track: Track) => void;
@@ -22,7 +24,7 @@ interface SongsExplorerScreenProps {
 const GENRES = ['All', 'Sufi Fusion', 'Devotional', 'Ambient Raga', 'Cinematic', 'Meditative'];
 
 export const SongsExplorerScreen: React.FC<SongsExplorerScreenProps> = ({
-  tracks,
+  tracks: propTracks,
   currentTrack,
   isPlaying,
   onPlayTrack,
@@ -30,12 +32,23 @@ export const SongsExplorerScreen: React.FC<SongsExplorerScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('All');
 
-  const filteredTracks = tracks.filter((trk) => {
+  const { songs: apiSongs, loading, totalCount } = useSongs({
+    genre: selectedGenre !== 'All' ? selectedGenre : undefined,
+    search: searchQuery ? searchQuery.trim() : undefined,
+  });
+
+  // Source list: apiSongs (with fallback to propTracks)
+  const sourceTracks = (apiSongs && apiSongs.length > 0) ? apiSongs : (propTracks || []);
+
+  const filteredTracks = sourceTracks.filter((trk) => {
     const matchesSearch =
+      !searchQuery ||
       trk.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       trk.artistDisplay.toLowerCase().includes(searchQuery.toLowerCase()) ||
       trk.albumTitle.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesGenre = selectedGenre === 'All' || trk.genre.toLowerCase().includes(selectedGenre.toLowerCase());
+    const matchesGenre =
+      selectedGenre === 'All' ||
+      trk.genre.toLowerCase().includes(selectedGenre.toLowerCase());
     return matchesSearch && matchesGenre;
   });
 

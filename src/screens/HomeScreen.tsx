@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import {
   Play,
@@ -15,18 +16,22 @@ import {
   Disc3,
   Sparkles,
   Sliders,
-  Globe,
   Radio,
 } from 'lucide-react-native';
 import { Album, Artist, ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
+import { useHomeConfig } from '../hooks/useHomeConfig';
+import { useTrendingSongs } from '../hooks/useTrendingSongs';
+import { useBranding } from '../hooks/useBranding';
+import { useAlbums } from '../hooks/useAlbums';
+import { useArtists } from '../hooks/useArtists';
 
 const { width } = Dimensions.get('window');
 
 interface HomeScreenProps {
-  tracks: Track[];
-  albums: Album[];
-  artists: Artist[];
+  tracks?: Track[];
+  albums?: Album[];
+  artists?: Artist[];
   currentTrack: Track;
   isPlaying: boolean;
   onPlayTrack: (track: Track) => void;
@@ -34,15 +39,31 @@ interface HomeScreenProps {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
-  tracks,
-  albums,
-  artists,
+  tracks: propTracks,
+  albums: propAlbums,
+  artists: propArtists,
   currentTrack,
   isPlaying,
   onPlayTrack,
   onNavigate,
 }) => {
-  const featuredTrack = tracks[0];
+  // Connect to Django backend APIs via custom hooks with graceful fallbacks
+  const { branding } = useBranding();
+  const { homeConfig, loading: homeLoading } = useHomeConfig();
+  const { trendingSongs } = useTrendingSongs();
+  const { albums: apiAlbums } = useAlbums();
+  const { artists: apiArtists } = useArtists();
+
+  // Dynamic values with fallback to props / mock data
+  const displayedAlbums = (apiAlbums && apiAlbums.length > 0) ? apiAlbums : (propAlbums || []);
+  const displayedArtists = (apiArtists && apiArtists.length > 0) ? apiArtists : (propArtists || []);
+  const displayedTrending = (trendingSongs && trendingSongs.length > 0)
+    ? trendingSongs
+    : (propTracks?.filter(t => t.isTrending !== false) || []);
+
+  // Top Section Hero Song (Configurable by admin via Django backend)
+  const featuredTrack = homeConfig.featuredSong || (propTracks && propTracks[0]);
+  const heroImageUri = homeConfig.heroImageUrl || featuredTrack?.coverArt;
 
   return (
     <ScrollView
@@ -50,15 +71,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      {/* Studio Header */}
+      {/* Studio Header - Admin editable logo & site title */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <View style={styles.logoBadge}>
-            <Disc3 size={18} color="#0B0B0E" />
-          </View>
+          {branding.logoUrl ? (
+            <Image
+              source={resolveImage(branding.logoUrl)}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <View style={styles.logoBadge}>
+              <Disc3 size={18} color="#0B0B0E" />
+            </View>
+          )}
           <View>
-            <Text style={styles.studioSubtitle}>STUDIO A · MUMBAI</Text>
-            <Text style={styles.studioTitle}>Divine Melodies</Text>
+            <Text style={styles.studioSubtitle}>{branding.tagline ? branding.tagline.toUpperCase() : 'STUDIO A · MUMBAI'}</Text>
+            <Text style={styles.studioTitle}>{branding.siteName || 'Divine Melodies'}</Text>
           </View>
         </View>
 
@@ -72,11 +101,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* Featured Release Hero Banner */}
+      {/* Featured Release Hero Banner (Configured via Django HomeConfig API) */}
       {featuredTrack && (
         <View style={styles.heroCard}>
           <Image
-            source={resolveImage(featuredTrack.coverArt)}
+            source={resolveImage(heroImageUri)}
             style={styles.heroImage}
             resizeMode="cover"
           />
@@ -90,9 +119,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </View>
 
             <Text style={styles.heroTrackTitle} numberOfLines={2}>
-              {featuredTrack.title}
+              {homeConfig.title || featuredTrack.title}
             </Text>
-            <Text style={styles.heroArtist}>{featuredTrack.artistDisplay}</Text>
+            <Text style={styles.heroArtist}>
+              {homeConfig.subtitle || featuredTrack.artistDisplay}
+            </Text>
 
             <View style={styles.heroButtonRow}>
               <TouchableOpacity
@@ -108,25 +139,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <Text style={styles.heroPrimaryText}>
                   {currentTrack.id === featuredTrack.id && isPlaying
                     ? 'Pause'
-                    : 'Stream Master'}
+                    : (homeConfig.primaryButtonText || 'Stream Master')}
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={styles.heroSecondaryBtn}
                 activeOpacity={0.8}
-                onPress={() => onNavigate('album-detail', featuredTrack.albumSlug)}
+                onPress={() =>
+                  onNavigate(
+                    homeConfig.secondaryRoute as ScreenRoute || 'album-detail',
+                    featuredTrack.albumSlug
+                  )
+                }
               >
-                <Text style={styles.heroSecondaryText}>View LP</Text>
+                <Text style={styles.heroSecondaryText}>
+                  {homeConfig.secondaryButtonText || 'View LP'}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       )}
 
-      {/* Trending Tracks Section */}
+      {/* Trending Tracks Section - Filtered strictly by is_trending = true */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Trending Devotional & Sufi</Text>
+        <View style={styles.sectionTitleRow}>
+          <Text style={styles.sectionTitle}>Trending Devotional & Sufi</Text>
+          <View style={styles.trendingBadge}>
+            <Text style={styles.trendingBadgeText}>LIVE</Text>
+          </View>
+        </View>
         <TouchableOpacity
           onPress={() => onNavigate('songs')}
           style={styles.seeAllRow}
@@ -141,7 +184,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.horizontalScroll}
       >
-        {tracks.map((track) => {
+        {displayedTrending.map((track) => {
           const isThisPlaying = currentTrack.id === track.id && isPlaying;
           return (
             <TouchableOpacity
@@ -191,7 +234,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.horizontalScroll}
       >
-        {albums.map((album) => (
+        {displayedAlbums.map((album) => (
           <TouchableOpacity
             key={album.id}
             style={styles.albumCard}
@@ -229,7 +272,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.horizontalScroll}
       >
-        {artists.map((artist) => (
+        {displayedArtists.map((artist) => (
           <TouchableOpacity
             key={artist.id}
             style={styles.artistCard}
@@ -300,6 +343,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#D9A441',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoImage: {
+    width: 38,
+    height: 38,
+    borderRadius: 8,
   },
   studioSubtitle: {
     fontSize: 10,
@@ -425,6 +473,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginTop: 10,
     marginBottom: 12,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  trendingBadge: {
+    backgroundColor: 'rgba(217, 164, 65, 0.2)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(217, 164, 65, 0.4)',
+  },
+  trendingBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#D9A441',
+    letterSpacing: 0.5,
   },
   sectionTitle: {
     fontSize: 15,

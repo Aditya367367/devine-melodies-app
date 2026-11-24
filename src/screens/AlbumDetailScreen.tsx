@@ -18,12 +18,13 @@ import {
 } from 'lucide-react-native';
 import { Album, ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
+import { useAlbumDetail } from '../hooks/useAlbumDetail';
 
 const { width } = Dimensions.get('window');
 
 interface AlbumDetailScreenProps {
   album: Album;
-  allTracks: Track[];
+  allTracks?: Track[];
   currentTrack: Track;
   isPlaying: boolean;
   onBack: () => void;
@@ -32,14 +33,55 @@ interface AlbumDetailScreenProps {
 }
 
 export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
-  album,
-  allTracks,
+  album: initialAlbum,
+  allTracks = [],
   currentTrack,
   isPlaying,
   onBack,
   onPlayTrack,
   onNavigate,
 }) => {
+  // Live fetch album from Django backend to support dynamic multiple songs per album
+  const { album: liveAlbum } = useAlbumDetail(initialAlbum?.slug);
+  const album = liveAlbum || initialAlbum;
+
+  const handlePlayEntry = (entry: typeof album.tracks[0]) => {
+    const matched = allTracks.find(
+      (t) => t.slug === entry.slug || t.title === entry.title
+    );
+    if (matched) {
+      onPlayTrack(matched);
+    } else {
+      // Build a full Track object so songs from backend can play
+      const trackObj: Track = {
+        id: entry.slug || `trk-${entry.trackNumber}-${album.slug}`,
+        slug: entry.slug || '',
+        title: entry.title,
+        artistDisplay: album.primaryArtist,
+        albumTitle: album.title,
+        albumSlug: album.slug,
+        durationSec: entry.durationSec || 240,
+        durationFormatted: entry.durationFormatted || '4:00',
+        coverArt: album.coverArt,
+        audioUrl: entry.audioUrl,
+        releaseYear: album.releaseYear,
+        releaseDate: album.releaseDate || '2026-01-01',
+        genre: album.genre,
+        language: 'Hindi',
+        label: 'DivineMelodies',
+        isrc: '',
+        accentColor: '#D9A441',
+        baseFrequency: 432,
+        bpm: 108,
+        backstory: '',
+        producerCredits: 'Divine Melodies Studio A',
+        lyrics: [],
+        artists: [],
+      };
+      onPlayTrack(trackObj);
+    }
+  };
+
   const albumTrackObjects = allTracks.filter(
     (t) => t.albumSlug === album.slug || t.albumTitle === album.title
   );
@@ -90,11 +132,11 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
           {album.releaseYear} · {album.songCount} Tracks · {album.totalDuration}
         </Text>
 
-        {albumTrackObjects.length > 0 && (
+        {album.tracks.length > 0 && (
           <TouchableOpacity
             style={styles.playAllBtn}
             activeOpacity={0.8}
-            onPress={() => onPlayTrack(albumTrackObjects[0])}
+            onPress={() => handlePlayEntry(album.tracks[0])}
           >
             <Play size={18} color="#0B0B0E" style={{ marginLeft: 2 }} />
             <Text style={styles.playAllText}>Play Album</Text>
@@ -111,16 +153,15 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
             (t) => t.slug === entry.slug || t.title === entry.title
           );
           const isThisPlaying =
-            matchedTrack && currentTrack.id === matchedTrack.id && isPlaying;
+            (currentTrack.slug === entry.slug || currentTrack.title === entry.title) &&
+            isPlaying;
 
           return (
             <TouchableOpacity
               key={entry.trackNumber}
               style={styles.trackRow}
               activeOpacity={0.7}
-              onPress={() => {
-                if (matchedTrack) onPlayTrack(matchedTrack);
-              }}
+              onPress={() => handlePlayEntry(entry)}
             >
               <Text style={styles.trackNum}>
                 {entry.trackNumber < 10 ? `0${entry.trackNumber}` : entry.trackNumber}

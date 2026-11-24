@@ -18,12 +18,13 @@ import {
 } from 'lucide-react-native';
 import { Artist, ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
+import { useArtistDetail } from '../hooks/useArtistDetail';
 
 const { width } = Dimensions.get('window');
 
 interface ArtistProfileScreenProps {
   artist: Artist;
-  allTracks: Track[];
+  allTracks?: Track[];
   currentTrack: Track;
   isPlaying: boolean;
   onBack: () => void;
@@ -32,14 +33,17 @@ interface ArtistProfileScreenProps {
 }
 
 export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
-  artist,
-  allTracks,
+  artist: initialArtist,
+  allTracks = [],
   currentTrack,
   isPlaying,
   onBack,
   onPlayTrack,
   onNavigate,
 }) => {
+  const { artist: liveArtist } = useArtistDetail(initialArtist?.slug);
+  const artist = liveArtist || initialArtist;
+
   const artistTracks = allTracks.filter(
     (t) =>
       t.artists.some((a) => a.slug === artist.slug) ||
