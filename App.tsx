@@ -8,7 +8,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
-import { TRACKS, ALBUMS, ARTISTS } from './src/data/mockCatalog';
+// import { TRACKS, ALBUMS, ARTISTS } from './src/data/mockCatalog';
 import { ScreenRoute, Track } from './src/types/music';
 import { nativeAudio } from './src/utils/nativeAudio';
 
@@ -30,9 +30,9 @@ export default function App() {
   const { albums: catalogAlbums } = useAlbums();
   const { artists: catalogArtists } = useArtists();
 
-  const allSongs = (catalogSongs && catalogSongs.length > 0) ? catalogSongs : TRACKS;
-  const allAlbums = (catalogAlbums && catalogAlbums.length > 0) ? catalogAlbums : ALBUMS;
-  const allArtists = (catalogArtists && catalogArtists.length > 0) ? catalogArtists : ARTISTS;
+  const allSongs = catalogSongs || [];
+  const allAlbums = catalogAlbums || [];
+  const allArtists = catalogArtists || [];
 
   const [route, setRoute] = useState<ScreenRoute>('home');
   const [slug, setSlug] = useState<string | undefined>(undefined);
@@ -40,7 +40,33 @@ export default function App() {
     { route: 'home' },
   ]);
 
-  const [currentTrack, setCurrentTrack] = useState<Track>(TRACKS[0]);
+  const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
+
+  const activeTrack: Track = currentTrack || allSongs[0] || ({
+    id: 'dm-default',
+    slug: 'sacred-resonance',
+    title: 'Divine Melodies',
+    artistDisplay: 'Studio Live',
+    albumSlug: 'ethereal-echoes',
+    albumTitle: 'Studio Master',
+    releaseYear: 2026,
+    releaseDate: '2026-09-18',
+    genre: 'Sufi Fusion',
+    language: 'Hindi',
+    label: 'DivineMelodies',
+    isrc: 'ISRC-IN-D01-26-00142',
+    durationSec: 300,
+    durationFormatted: '05:00',
+    coverArt: '',
+    accentColor: '#D9A441',
+    baseFrequency: 220,
+    bpm: 78,
+    backstory: '',
+    producerCredits: '',
+    lyrics: [],
+    artists: [],
+  } as Track);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [progressPercent, setProgressPercent] = useState(0);
   const [miniPlayerVisible, setMiniPlayerVisible] = useState(false);
@@ -108,19 +134,19 @@ export default function App() {
   }, []);
 
   const handleNextTrack = useCallback(() => {
-    const list = allSongs.length > 0 ? allSongs : TRACKS;
-    const idx = list.findIndex(t => t.id === currentTrack.id);
+    if (allSongs.length === 0) return;
+    const idx = allSongs.findIndex(t => t.id === activeTrack.id);
     const next = shuffle
-      ? list[Math.floor(Math.random() * list.length)]
-      : list[(idx + 1) % list.length];
+      ? allSongs[Math.floor(Math.random() * allSongs.length)]
+      : allSongs[(idx + 1) % allSongs.length];
     handlePlayTrack(next);
-  }, [currentTrack, shuffle, handlePlayTrack, allSongs]);
+  }, [activeTrack, shuffle, handlePlayTrack, allSongs]);
 
   const handlePrevTrack = useCallback(() => {
-    const list = allSongs.length > 0 ? allSongs : TRACKS;
-    const idx = list.findIndex(t => t.id === currentTrack.id);
-    handlePlayTrack(list[(idx - 1 + list.length) % list.length]);
-  }, [currentTrack, handlePlayTrack, allSongs]);
+    if (allSongs.length === 0) return;
+    const idx = allSongs.findIndex(t => t.id === activeTrack.id);
+    handlePlayTrack(allSongs[(idx - 1 + allSongs.length) % allSongs.length]);
+  }, [activeTrack, handlePlayTrack, allSongs]);
 
   const handleCloseMiniPlayer = useCallback(() => {
     nativeAudio.closeMiniPlayer();
@@ -134,25 +160,26 @@ export default function App() {
         return (
           <HomeScreen
             tracks={allSongs} albums={allAlbums} artists={allArtists}
-            currentTrack={currentTrack} isPlaying={isPlaying}
+            currentTrack={activeTrack} isPlaying={isPlaying}
             onPlayTrack={handlePlayTrack} onNavigate={handleNavigate}
           />
         );
       case 'songs':
         return (
           <SongsExplorerScreen
-            tracks={allSongs} currentTrack={currentTrack}
+            tracks={allSongs} currentTrack={activeTrack}
             isPlaying={isPlaying} onPlayTrack={handlePlayTrack}
           />
         );
       case 'albums':
         return <AlbumsDirectoryScreen albums={allAlbums} onNavigate={handleNavigate} />;
       case 'album-detail': {
-        const album = allAlbums.find(a => a.slug === slug) || allAlbums[0] || ALBUMS[0];
+        const album = allAlbums.find(a => a.slug === slug) || allAlbums[0];
+        if (!album) return null;
         return (
           <AlbumDetailScreen
             album={album} allTracks={allSongs}
-            currentTrack={currentTrack} isPlaying={isPlaying}
+            currentTrack={activeTrack} isPlaying={isPlaying}
             onBack={handleBack} onPlayTrack={handlePlayTrack} onNavigate={handleNavigate}
           />
         );
@@ -160,11 +187,12 @@ export default function App() {
       case 'artists':
         return <ArtistsDirectoryScreen artists={allArtists} onNavigate={handleNavigate} />;
       case 'artist-detail': {
-        const artist = allArtists.find(a => a.slug === slug) || allArtists[0] || ARTISTS[0];
+        const artist = allArtists.find(a => a.slug === slug) || allArtists[0];
+        if (!artist) return null;
         return (
           <ArtistProfileScreen
             artist={artist} allTracks={allSongs}
-            currentTrack={currentTrack} isPlaying={isPlaying}
+            currentTrack={activeTrack} isPlaying={isPlaying}
             onBack={handleBack} onPlayTrack={handlePlayTrack} onNavigate={handleNavigate}
           />
         );
@@ -172,7 +200,7 @@ export default function App() {
       case 'catalogue':
         return (
           <CatalogueScreen
-            tracks={allSongs} currentTrack={currentTrack}
+            tracks={allSongs} currentTrack={activeTrack}
             isPlaying={isPlaying} onPlayTrack={handlePlayTrack}
           />
         );
@@ -180,7 +208,7 @@ export default function App() {
         return (
           <HomeScreen
             tracks={allSongs} albums={allAlbums} artists={allArtists}
-            currentTrack={currentTrack} isPlaying={isPlaying}
+            currentTrack={activeTrack} isPlaying={isPlaying}
             onPlayTrack={handlePlayTrack} onNavigate={handleNavigate}
           />
         );
@@ -197,7 +225,7 @@ export default function App() {
         {/* Spotify-style floating mini-player with close button */}
         {miniPlayerVisible && (
           <FloatingMiniPlayer
-            track={currentTrack}
+            track={activeTrack}
             isPlaying={isPlaying}
             progressPercent={progressPercent}
             onTogglePlay={handleTogglePlay}
@@ -224,7 +252,7 @@ export default function App() {
           <SafeAreaView style={styles.modalSafeArea} edges={['top', 'bottom']}>
             <StatusBar style="light" />
             <NowPlayingScreen
-              track={currentTrack}
+              track={activeTrack}
               isPlaying={isPlaying}
               progressPercent={progressPercent}
               shuffle={shuffle} repeat={repeat}

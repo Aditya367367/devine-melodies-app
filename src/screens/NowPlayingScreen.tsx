@@ -20,6 +20,7 @@ import {
   Repeat,
   Radio,
   FileText,
+  Sparkles,
 } from 'lucide-react-native';
 import { ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
@@ -193,12 +194,25 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
           </TouchableOpacity>
         </View>
 
+        {/* Song Description Section (Admin entered) */}
+        {(track.description || track.backstory) ? (
+          <View style={styles.descriptionCard}>
+            <View style={styles.descriptionHeader}>
+              <Sparkles size={15} color="#D9A441" />
+              <Text style={styles.descriptionTitle}>About this Track</Text>
+            </View>
+            <Text style={styles.descriptionText}>
+              {track.description || track.backstory}
+            </Text>
+          </View>
+        ) : null}
+
         {/* Lyrics / Backstory Toggle Card */}
         <View style={styles.lyricsCard}>
           <View style={styles.lyricsHeader}>
             <View style={styles.lyricsHeaderLeft}>
               <FileText size={16} color="#D9A441" />
-              <Text style={styles.lyricsTitle}>Lyrics & Studio Backstory</Text>
+              <Text style={styles.lyricsTitle}>Lyrics & Studio Notes</Text>
             </View>
             <TouchableOpacity onPress={() => setShowLyrics(!showLyrics)}>
               <Text style={styles.toggleLyricsText}>
@@ -206,8 +220,6 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
               </Text>
             </TouchableOpacity>
           </View>
-
-          <Text style={styles.backstoryText}>{track.backstory}</Text>
 
           {showLyrics && track.lyrics && track.lyrics.length > 0 && (
             <View style={styles.lyricsBody}>
@@ -392,6 +404,32 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 14,
     elevation: 8,
+  },
+  descriptionCard: {
+    width: '100%',
+    backgroundColor: '#141419',
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(217, 164, 65, 0.18)',
+    marginTop: 18,
+  },
+  descriptionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  descriptionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#D9A441',
+    letterSpacing: 0.2,
+  },
+  descriptionText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#D4D4D8',
   },
   lyricsCard: {
     width: '100%',

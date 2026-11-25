@@ -8,13 +8,31 @@ import {
   AlbumTrackEntry,
 } from '../types/music';
 
-const DEFAULT_COVER = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80';
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80';
+const DEFAULT_COVER = '/src/assets/images/album_sacred_resonance_1795070598832.jpg';
+const DEFAULT_AVATAR = '/src/assets/images/artist_aria_vox_1795070591904.jpg';
+
+const SLUG_TO_COVER: Record<string, string> = {
+  'sacred-resonance': '/src/assets/images/album_sacred_resonance_1795070598832.jpg',
+  'ethereal-echoes': '/src/assets/images/album_ethereal_echoes_1795070591358.jpg',
+  'sufi-horizons': '/src/assets/images/album_sufi_horizons_1795070591961.jpg',
+  'noor-e-ilahi': '/src/assets/images/album_sufi_horizons_1795070591961.jpg',
+  'vedic-dawn-raaga': '/src/assets/images/album_sacred_resonance_1795070598832.jpg',
+  'mystic-bansuri-raga': '/src/assets/images/album_ethereal_echoes_1795070591358.jpg',
+  'aditya': '/src/assets/images/album_sufi_horizons_1795070591961.jpg',
+};
 
 export const normalizeTrack = (raw: any): Track => {
   if (!raw) {
     throw new Error('Raw track payload is empty');
   }
+
+  const resolvedCover =
+    raw.cover_art_url ||
+    raw.cover_art ||
+    raw.coverArt ||
+    SLUG_TO_COVER[raw.slug] ||
+    SLUG_TO_COVER[raw.album_slug] ||
+    DEFAULT_COVER;
 
   return {
     id: String(raw.id || raw.slug || Math.random()),
@@ -38,7 +56,7 @@ export const normalizeTrack = (raw: any): Track => {
     isrc: raw.isrc || '',
     durationSec: Number(raw.duration_seconds || raw.durationSec || 300),
     durationFormatted: raw.duration || raw.durationFormatted || '05:00',
-    coverArt: raw.cover_art_url || raw.cover_art || raw.coverArt || DEFAULT_COVER,
+    coverArt: resolvedCover,
     audioUrl: raw.resolved_audio_url || raw.audio_url || raw.audioUrl || '',
     accentColor: raw.accent_color || raw.accentColor || '#22D3EE',
     baseFrequency: Number(raw.base_frequency || raw.baseFrequency || 220),
@@ -46,7 +64,8 @@ export const normalizeTrack = (raw: any): Track => {
     isFeatured: Boolean(raw.is_featured ?? raw.isFeatured),
     isTrending: Boolean(raw.is_trending ?? raw.isTrending),
     trendingRank: raw.order || raw.trendingRank || 1,
-    backstory: raw.backstory || '',
+    description: raw.description || raw.backstory || '',
+    backstory: raw.backstory || raw.description || '',
     producerCredits: raw.producer_credits || raw.producerCredits || '',
     lyrics: Array.isArray(raw.lyrics) ? raw.lyrics : [],
   };

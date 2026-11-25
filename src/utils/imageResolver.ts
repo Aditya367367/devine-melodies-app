@@ -9,11 +9,11 @@ const LOCAL_IMAGES: Record<string, any> = {
   '/src/assets/images/cinema_studio_sessions_1795070592290.jpg': require('../../assets/images/cinema_studio_sessions_1795070592290.jpg'),
 };
 
-const DEFAULT_COVER = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80';
+const DEFAULT_LOCAL_COVER = require('../../assets/images/album_sacred_resonance_1795070598832.jpg');
 
 export function resolveImage(pathOrUrl?: string): ImageSourcePropType {
   if (!pathOrUrl) {
-    return { uri: DEFAULT_COVER };
+    return DEFAULT_LOCAL_COVER;
   }
   if (LOCAL_IMAGES[pathOrUrl]) {
     return LOCAL_IMAGES[pathOrUrl];
@@ -21,5 +21,5 @@ export function resolveImage(pathOrUrl?: string): ImageSourcePropType {
   if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
     return { uri: pathOrUrl };
   }
-  return { uri: DEFAULT_COVER };
+  return DEFAULT_LOCAL_COVER;
 }

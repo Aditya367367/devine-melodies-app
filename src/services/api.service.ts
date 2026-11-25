@@ -1,16 +1,48 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
-// Resolve host URL based on platform
+// Helper to dynamically extract the host machine's LAN IP from Metro bundler
+const getDevHostIp = (): string | null => {
+  try {
+    const hostUri =
+      Constants.expoConfig?.hostUri ||
+      (Constants as any).manifest?.debuggerHost ||
+      (Constants as any).manifest2?.extra?.expoGo?.debuggerHost ||
+      (Constants as any).manifest2?.extra?.expoClient?.hostUri;
+
+    if (hostUri) {
+      const ip = hostUri.split(':')[0];
+      if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
+        return ip;
+      }
+    }
+  } catch {}
+  return null;
+};
+
+// Resolve host URL based on environment and platform
 const getDefaultBaseUrl = (): string => {
-  if (Platform.OS === 'android') {
-    // 10.0.2.2 maps to host localhost on Android emulator
-    return 'http://10.0.2.2:8000/api';
+  // 1. If explicit environment variable is configured
+  if (process.env.EXPO_PUBLIC_API_URL) {
+    return process.env.EXPO_PUBLIC_API_URL;
   }
+
+  // 2. Dynamically use Metro bundler host IP (reaches host machine from physical phones over Wi-Fi)
+  const devHost = getDevHostIp();
+  if (devHost) {
+    return `http://${devHost}:8000/api`;
+  }
+
+  // 3. Fallback for physical device on LAN
+  if (Platform.OS === 'android') {
+    return 'http://192.168.1.15:8000/api';
+  }
+
   return 'http://localhost:8000/api';
 };
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || getDefaultBaseUrl();
+const BASE_URL = getDefaultBaseUrl();
 const MASTER_API_KEY = process.env.EXPO_PUBLIC_API_KEY || 'dm-secret-key-prod-2026-divinemelodies-secure-master-key';
 
 export interface NormalizedApiError {

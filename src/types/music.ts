@@ -51,6 +51,7 @@ export interface Track {
   isTrending?: boolean;
   audioUrl?: string;
   trendingRank?: number;
+  description?: string;
   backstory: string;
   producerCredits: string;
   lyrics: LyricLine[];

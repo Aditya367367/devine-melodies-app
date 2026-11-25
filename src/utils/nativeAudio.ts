@@ -1,8 +1,14 @@
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform, Alert } from 'react-native';
 import { Track } from '../types/music';
 
-const isExpoGo = Constants.appOwnership === 'expo';
+// Detect if running inside Expo Go client vs standalone / custom dev client
+const isExpoGo =
+  Constants.appOwnership === 'expo' ||
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  (Constants as any).executionEnvironment === 'storeClient';
+
+let notificationPermissionGranted = false;
 
 // Free ambient audio samples for preview
 const SAMPLE_AUDIO_URLS: Record<string, string> = {
@@ -45,19 +51,21 @@ class NativeAudioEngine {
     try {
       const expoAudio = require('expo-audio');
 
-      // 1) Set audio mode for background play
-      if (expoAudio.setAudioModeAsync) {
-        await expoAudio.setAudioModeAsync({
-          playsInSilentMode: true,
-          shouldPlayInBackground: true,
-          interruptionMode: 'doNotMix',
-        }).catch(() => {});
-      }
-
-      // 2) Request POST_NOTIFICATIONS permission (Android 13+)
+      // 1) Request POST_NOTIFICATIONS permission (Android 13+)
       if (Platform.OS === 'android' && expoAudio.requestNotificationPermissionsAsync) {
         const result = await expoAudio.requestNotificationPermissionsAsync().catch(() => null);
         console.log('Notification permission result:', result);
+        notificationPermissionGranted = Boolean(result?.granted);
+      }
+
+      // 2) Set audio mode for background play
+      // Only enable background playback if notification permission is granted AND not running in Expo Go
+      if (expoAudio.setAudioModeAsync) {
+        await expoAudio.setAudioModeAsync({
+          playsInSilentMode: true,
+          shouldPlayInBackground: !isExpoGo && notificationPermissionGranted,
+          interruptionMode: 'doNotMix',
+        }).catch(() => { });
       }
     } catch (e) {
       console.warn('Audio init error (expected in web):', e);
@@ -125,14 +133,14 @@ class NativeAudioEngine {
   }
 
   private async createNativePlayer(track: Track) {
-    const audioUrl = SAMPLE_AUDIO_URLS[track.id] || SAMPLE_AUDIO_URLS['default'];
+    const audioUrl = track.audioUrl || SAMPLE_AUDIO_URLS[track.id] || SAMPLE_AUDIO_URLS['default'];
     try {
       const expoAudio = require('expo-audio');
 
       // Dispose old player
       if (this.player) {
-        try { this.player.pause?.(); } catch {}
-        try { this.player.release?.(); } catch {}
+        try { this.player.pause?.(); } catch { }
+        try { this.player.release?.(); } catch { }
         this.player = null;
       }
 
@@ -140,8 +148,8 @@ class NativeAudioEngine {
       this.player = player;
       this.audioReady = true;
 
-      // Lock screen controls — only when running as standalone build (NOT Expo Go)
-      if (!isExpoGo && player.setActiveForLockScreen) {
+      // Lock screen controls — only when running as standalone build with notification permission granted
+      if (!isExpoGo && notificationPermissionGranted && typeof player.setActiveForLockScreen === 'function') {
         try {
           player.setActiveForLockScreen(true, {
             title: track.title,
@@ -153,7 +161,7 @@ class NativeAudioEngine {
             showSeekForward: true,
             showSeekBackward: true,
           });
-        } catch {}
+        } catch { }
       }
 
       player.play();
@@ -198,7 +206,7 @@ class NativeAudioEngine {
         } else {
           this.player.pause?.();
         }
-      } catch {}
+      } catch { }
     }
   }
 
@@ -208,7 +216,7 @@ class NativeAudioEngine {
     this.elapsedSeconds = Math.floor((percent / 100) * this.currentTrack.durationSec);
     this.emit();
     if (this.player && this.audioReady) {
-      try { this.player.seekTo?.(this.elapsedSeconds); } catch {}
+      try { this.player.seekTo?.(this.elapsedSeconds); } catch { }
     }
   }
 
@@ -219,7 +227,7 @@ class NativeAudioEngine {
     this.stopTick();
     this.emit();
     if (this.player && this.audioReady) {
-      try { this.player.pause?.(); } catch {}
+      try { this.player.pause?.(); } catch { }
     }
   }
 }

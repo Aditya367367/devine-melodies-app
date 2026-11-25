@@ -1,12 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Track } from '../types/music';
 import { getTrendingSongs } from '../services/songs.service';
-import { TRACKS } from '../data/mockCatalog';
+// import { TRACKS } from '../data/mockCatalog';
 
 export const useTrendingSongs = () => {
-  const [trendingSongs, setTrendingSongs] = useState<Track[]>(() =>
-    TRACKS.filter((t) => t.isTrending !== false)
-  );
+  const [trendingSongs, setTrendingSongs] = useState<Track[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -15,15 +13,11 @@ export const useTrendingSongs = () => {
       setLoading(true);
       setError(null);
       const results = await getTrendingSongs();
-      if (results && results.length > 0) {
-        setTrendingSongs(results);
-      } else {
-        setTrendingSongs(TRACKS.filter((t) => t.isTrending !== false));
-      }
+      setTrendingSongs(results || []);
     } catch (err: any) {
-      console.warn('useTrendingSongs error (using fallback):', err?.message || err);
+      console.warn('useTrendingSongs error:', err?.message || err);
       setError(err?.message || 'Failed to load trending songs.');
-      setTrendingSongs(TRACKS.filter((t) => t.isTrending !== false));
+      setTrendingSongs([]);
     } finally {
       setLoading(false);
     }
