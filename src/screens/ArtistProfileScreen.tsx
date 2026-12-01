@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Dimensions,
+  Linking,
 } from 'react-native';
 import {
   ArrowLeft,
@@ -15,12 +15,16 @@ import {
   Pause,
   MapPin,
   Music,
+  Music2,
+  Instagram,
+  Youtube,
+  Globe2,
 } from 'lucide-react-native';
 import { Artist, ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
 import { useArtistDetail } from '../hooks/useArtistDetail';
-
-const { width } = Dimensions.get('window');
+import { useSongs } from '../hooks/useSongs';
+import { DetailSkeleton } from '../components/Skeleton';
 
 interface ArtistProfileScreenProps {
   artist: Artist;
@@ -41,14 +45,28 @@ export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
   onPlayTrack,
   onNavigate,
 }) => {
-  const { artist: liveArtist } = useArtistDetail(initialArtist?.slug);
+  const { artist: liveArtist, loading } = useArtistDetail(initialArtist?.slug);
   const artist = liveArtist || initialArtist;
+  const { songs: artistTracks, loading: tracksLoading } = useSongs({ artist: artist.slug });
 
-  const artistTracks = allTracks.filter(
-    (t) =>
-      t.artists.some((a) => a.slug === artist.slug) ||
-      t.artistDisplay.toLowerCase().includes(artist.name.toLowerCase())
-  );
+  if (loading || tracksLoading) {
+    return <View style={styles.container}><DetailSkeleton /></View>;
+  }
+
+  const socialLinks = [
+    { label: 'Spotify', url: artist.socials.spotify, Icon: Music2 },
+    { label: 'Apple Music', url: artist.socials.appleMusic, Icon: Music },
+    { label: 'YouTube', url: artist.socials.youtube, Icon: Youtube },
+    { label: 'Instagram', url: artist.socials.instagram, Icon: Instagram },
+  ].filter((link) => /^https:\/\//i.test(link.url));
+
+  const openSocialLink = async (url: string) => {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      // A malformed or unsupported URL should not interrupt the profile screen.
+    }
+  };
 
   return (
     <ScrollView
@@ -94,6 +112,26 @@ export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
         <View style={styles.bioCard}>
           <Text style={styles.bioText}>{artist.bio}</Text>
         </View>
+
+        {socialLinks.length > 0 && (
+          <View style={styles.socialSection}>
+            <Text style={styles.socialLabel}>CONNECT</Text>
+            <View style={styles.socialLinks}>
+              {socialLinks.map(({ label, url, Icon }) => (
+                <TouchableOpacity
+                  key={label}
+                  style={styles.socialButton}
+                  onPress={() => openSocialLink(url)}
+                  activeOpacity={0.7}
+                  accessibilityRole="link"
+                  accessibilityLabel={`Open ${artist.name} on ${label}`}
+                >
+                  <Icon size={18} color="#D9A441" />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
       </View>
 
       {/* Discography Tracks */}
@@ -156,6 +194,9 @@ export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
             </TouchableOpacity>
           );
         })}
+        {artistTracks.length === 0 && (
+          <Text style={styles.emptyTracksText}>No releases are available for this artist yet.</Text>
+        )}
       </View>
     </ScrollView>
   );
@@ -248,6 +289,31 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: '#A1A1AA',
   },
+  socialSection: {
+    alignItems: 'center',
+    marginTop: 18,
+  },
+  socialLabel: {
+    color: '#71717A',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginBottom: 9,
+  },
+  socialLinks: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  socialButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(217, 164, 65, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(217, 164, 65, 0.3)',
+  },
   tracksSection: {
     paddingHorizontal: 20,
   },
@@ -256,6 +322,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FAFAFA',
     marginBottom: 12,
+  },
+  emptyTracksText: {
+    color: '#71717A',
+    fontSize: 13,
+    paddingVertical: 20,
+    textAlign: 'center',
   },
   trackRow: {
     flexDirection: 'row',

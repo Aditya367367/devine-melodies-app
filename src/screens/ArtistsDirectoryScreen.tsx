@@ -10,19 +10,20 @@ import {
 import { Users, CheckCircle, ChevronRight } from 'lucide-react-native';
 import { Artist, ScreenRoute } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
-import { useArtists } from '../hooks/useArtists';
+import { ListRowSkeleton } from '../components/Skeleton';
 
 interface ArtistsDirectoryScreenProps {
   artists?: Artist[];
+  loading?: boolean;
   onNavigate: (route: ScreenRoute, slug?: string) => void;
 }
 
 export const ArtistsDirectoryScreen: React.FC<ArtistsDirectoryScreenProps> = ({
   artists: propArtists,
+  loading = false,
   onNavigate,
 }) => {
-  const { artists: apiArtists } = useArtists();
-  const displayedArtists = (apiArtists && apiArtists.length > 0) ? apiArtists : (propArtists || []);
+  const displayedArtists = propArtists || [];
 
   return (
     <View style={styles.container}>
@@ -33,7 +34,7 @@ export const ArtistsDirectoryScreen: React.FC<ArtistsDirectoryScreenProps> = ({
         </Text>
       </View>
 
-      <FlatList
+      {loading ? <View style={styles.skeletonList}>{[0, 1, 2, 3, 4].map((item) => <ListRowSkeleton key={item} />)}</View> : <FlatList
         data={displayedArtists}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
@@ -67,7 +68,7 @@ export const ArtistsDirectoryScreen: React.FC<ArtistsDirectoryScreenProps> = ({
             <ChevronRight size={18} color="#52525B" />
           </TouchableOpacity>
         )}
-      />
+      />}
     </View>
   );
 };
@@ -97,6 +98,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 110,
   },
+  skeletonList: { paddingBottom: 110 },
   artistCard: {
     flexDirection: 'row',
     alignItems: 'center',

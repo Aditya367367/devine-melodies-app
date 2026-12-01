@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
   Share,
 } from 'react-native';
 import {
@@ -24,9 +24,6 @@ import {
 } from 'lucide-react-native';
 import { ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
-
-const { width } = Dimensions.get('window');
-const ARTWORK_SIZE = Math.min(width - 56, 320);
 
 interface NowPlayingScreenProps {
   track: Track;
@@ -59,6 +56,8 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
   onToggleRepeat,
   onNavigate,
 }) => {
+  const { width } = useWindowDimensions();
+  const artworkSize = Math.min(width - 56, 320);
   const [showLyrics, setShowLyrics] = useState(false);
 
   const currentSec = Math.floor((progressPercent / 100) * track.durationSec);
@@ -108,7 +107,7 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
         <View style={styles.artworkContainer}>
           <Image
             source={resolveImage(track.coverArt)}
-            style={styles.artwork}
+            style={[styles.artwork, { width: artworkSize, height: artworkSize }]}
             resizeMode="cover"
           />
         </View>
@@ -297,8 +296,6 @@ const styles = StyleSheet.create({
     elevation: 16,
   },
   artwork: {
-    width: ARTWORK_SIZE,
-    height: ARTWORK_SIZE,
     borderRadius: 24,
     backgroundColor: '#1C1C24',
   },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Home, Music2, Disc, Users, LayoutGrid } from 'lucide-react-native';
+import { Home, Music2, Disc, Users, ShieldCheck } from 'lucide-react-native';
 import { ScreenRoute } from '../types/music';
 
 interface BottomNavBarProps {
@@ -19,7 +19,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
     { route: 'songs', label: 'Songs', icon: Music2 },
     { route: 'albums', label: 'Albums', icon: Disc },
     { route: 'artists', label: 'Artists', icon: Users },
-    { route: 'catalogue', label: 'Catalogue', icon: LayoutGrid },
+    { route: 'privacy-policy', label: 'Privacy', icon: ShieldCheck },
   ];
 
   return (

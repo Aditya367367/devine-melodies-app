@@ -1,7 +1,7 @@
 export type ScreenRoute =
   | 'home'
   | 'songs'
-  | 'catalogue'
+  | 'privacy-policy'
   | 'song-detail'
   | 'albums'
   | 'album-detail'
@@ -92,6 +92,24 @@ export interface PaginatedResponse<T> {
   next: string | null;
   previous: string | null;
   results: T[];
+}
+
+export interface GenreItem {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  songCount: number;
+  order: number;
+}
+
+export interface LanguageItem {
+  id: number;
+  name: string;
+  slug: string;
+  code: string;
+  songCount: number;
+  order: number;
 }
 
 export interface AlbumTrackEntry {

@@ -6,6 +6,7 @@ export interface SongFilterParams {
   trending?: boolean;
   featured?: boolean;
   genre?: string;
+  language?: string;
   album?: string;
   artist?: string;
   search?: string;
@@ -19,6 +20,7 @@ export const getSongs = async (params?: SongFilterParams): Promise<PaginatedResp
   if (params?.trending !== undefined) queryParams.trending = params.trending;
   if (params?.featured !== undefined) queryParams.featured = params.featured;
   if (params?.genre) queryParams.genre = params.genre;
+  if (params?.language) queryParams.language = params.language;
   if (params?.album) queryParams.album = params.album;
   if (params?.artist) queryParams.artist = params.artist;
   if (params?.search) queryParams.search = params.search;

@@ -1,14 +1,5 @@
-import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { Platform, Alert } from 'react-native';
+import { Platform } from 'react-native';
 import { Track } from '../types/music';
-
-// Detect if running inside Expo Go client vs standalone / custom dev client
-const isExpoGo =
-  Constants.appOwnership === 'expo' ||
-  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
-  (Constants as any).executionEnvironment === 'storeClient';
-
-let notificationPermissionGranted = false;
 
 // Free ambient audio samples for preview
 const SAMPLE_AUDIO_URLS: Record<string, string> = {
@@ -37,6 +28,9 @@ class NativeAudioEngine {
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private audioReady: boolean = false;
   private miniPlayerVisible: boolean = false;
+  private audioModeConfigured: boolean = false;
+  private notificationPermissionRequested: boolean = false;
+  private playbackRequestId: number = 0;
 
   get isPlaying() {
     return this._isPlaying;
@@ -47,28 +41,37 @@ class NativeAudioEngine {
   }
 
   // ─── Permissions ──────────────────────────────────────────
-  public async initAudioAndPermissions() {
+  public async initialize() {
+    await this.configureAudioMode();
+  }
+
+  private async configureAudioMode() {
+    if (this.audioModeConfigured) return;
     try {
       const expoAudio = require('expo-audio');
-
-      // 1) Request POST_NOTIFICATIONS permission (Android 13+)
-      if (Platform.OS === 'android' && expoAudio.requestNotificationPermissionsAsync) {
-        const result = await expoAudio.requestNotificationPermissionsAsync().catch(() => null);
-        console.log('Notification permission result:', result);
-        notificationPermissionGranted = Boolean(result?.granted);
-      }
-
-      // 2) Set audio mode for background play
-      // Only enable background playback if notification permission is granted AND not running in Expo Go
       if (expoAudio.setAudioModeAsync) {
         await expoAudio.setAudioModeAsync({
           playsInSilentMode: true,
-          shouldPlayInBackground: !isExpoGo && notificationPermissionGranted,
+          shouldPlayInBackground: Platform.OS !== 'web',
           interruptionMode: 'doNotMix',
-        }).catch(() => { });
+        });
+        this.audioModeConfigured = true;
       }
     } catch (e) {
       console.warn('Audio init error (expected in web):', e);
+    }
+  }
+
+  private requestNotificationPermission() {
+    if (Platform.OS !== 'android' || this.notificationPermissionRequested) return;
+    this.notificationPermissionRequested = true;
+
+    try {
+      const expoAudio = require('expo-audio');
+      // Android requires this permission to show playback controls in the notification shade.
+      expoAudio.requestNotificationPermissionsAsync?.().catch(() => undefined);
+    } catch {
+      // Native audio is unavailable on web and unsupported environments.
     }
   }
 
@@ -118,6 +121,7 @@ class NativeAudioEngine {
 
   // ─── Core: Play a new track ───────────────────────────────
   public playTrack(track: Track) {
+    const requestId = ++this.playbackRequestId;
     this.miniPlayerVisible = true;
     this.currentTrack = track;
     this.currentTrackId = track.id;
@@ -128,18 +132,24 @@ class NativeAudioEngine {
     this.startTick();
     this.emit();
 
-    // Create native player async (non-blocking)
-    this.createNativePlayer(track);
+    // Start the native player asynchronously, so the UI responds immediately.
+    void this.createNativePlayer(track, requestId);
   }
 
-  private async createNativePlayer(track: Track) {
+  private async createNativePlayer(track: Track, requestId: number) {
     const audioUrl = track.audioUrl || SAMPLE_AUDIO_URLS[track.id] || SAMPLE_AUDIO_URLS['default'];
     try {
+      await this.configureAudioMode();
+      if (requestId !== this.playbackRequestId) return;
+      this.requestNotificationPermission();
+
       const expoAudio = require('expo-audio');
 
       // Dispose old player
       if (this.player) {
+        try { this.player.clearLockScreenControls?.(); } catch { }
         try { this.player.pause?.(); } catch { }
+        try { this.player.remove?.(); } catch { }
         try { this.player.release?.(); } catch { }
         this.player = null;
       }
@@ -148,18 +158,19 @@ class NativeAudioEngine {
       this.player = player;
       this.audioReady = true;
 
-      // Lock screen controls — only when running as standalone build with notification permission granted
-      if (!isExpoGo && notificationPermissionGranted && typeof player.setActiveForLockScreen === 'function') {
+      // This also supplies Android's foreground media service for sustained background playback.
+      if (typeof player.setActiveForLockScreen === 'function') {
         try {
           player.setActiveForLockScreen(true, {
             title: track.title,
             artist: track.artistDisplay,
             albumTitle: track.albumTitle,
+            artworkUrl: track.coverArt.startsWith('http') ? track.coverArt : undefined,
           }, {
-            showNextTrack: true,
-            showPreviousTrack: true,
             showSeekForward: true,
             showSeekBackward: true,
+            seekForwardIntervalSeconds: 15,
+            seekBackwardIntervalSeconds: 15,
           });
         } catch { }
       }
@@ -174,6 +185,7 @@ class NativeAudioEngine {
         const playing = typeof status.playing === 'boolean' ? status.playing : this._isPlaying;
         this.elapsedSeconds = currentSec;
         this._isPlaying = playing;
+        if (!playing) this.stopTick();
         this.emit();
       });
 
@@ -222,11 +234,13 @@ class NativeAudioEngine {
 
   // ─── Hide mini-player ─────────────────────────────────────
   public closeMiniPlayer() {
+    this.playbackRequestId += 1;
     this._isPlaying = false;
     this.miniPlayerVisible = false;
     this.stopTick();
     this.emit();
     if (this.player && this.audioReady) {
+      try { this.player.clearLockScreenControls?.(); } catch { }
       try { this.player.pause?.(); } catch { }
     }
   }

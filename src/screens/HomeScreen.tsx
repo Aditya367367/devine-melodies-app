@@ -6,8 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Dimensions,
-  ActivityIndicator,
 } from 'react-native';
 import {
   Play,
@@ -23,15 +21,14 @@ import { resolveImage } from '../utils/imageResolver';
 import { useHomeConfig } from '../hooks/useHomeConfig';
 import { useTrendingSongs } from '../hooks/useTrendingSongs';
 import { useBranding } from '../hooks/useBranding';
-import { useAlbums } from '../hooks/useAlbums';
-import { useArtists } from '../hooks/useArtists';
-
-const { width } = Dimensions.get('window');
+import { HorizontalCardSkeleton, SkeletonBlock } from '../components/Skeleton';
 
 interface HomeScreenProps {
   tracks?: Track[];
   albums?: Album[];
   artists?: Artist[];
+  albumsLoading?: boolean;
+  artistsLoading?: boolean;
   currentTrack: Track;
   isPlaying: boolean;
   onPlayTrack: (track: Track) => void;
@@ -42,21 +39,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   tracks: propTracks,
   albums: propAlbums,
   artists: propArtists,
+  albumsLoading = false,
+  artistsLoading = false,
   currentTrack,
   isPlaying,
   onPlayTrack,
   onNavigate,
 }) => {
   // Connect to Django backend APIs via custom hooks with graceful fallbacks
-  const { branding } = useBranding();
+  const { branding, loading: brandingLoading } = useBranding();
   const { homeConfig, loading: homeLoading } = useHomeConfig();
-  const { trendingSongs } = useTrendingSongs();
-  const { albums: apiAlbums } = useAlbums();
-  const { artists: apiArtists } = useArtists();
+  const { trendingSongs, loading: trendingLoading } = useTrendingSongs();
 
   // Dynamic values with fallback to props / mock data
-  const displayedAlbums = (apiAlbums && apiAlbums.length > 0) ? apiAlbums : (propAlbums || []);
-  const displayedArtists = (apiArtists && apiArtists.length > 0) ? apiArtists : (propArtists || []);
+  const displayedAlbums = propAlbums || [];
+  const displayedArtists = propArtists || [];
   const displayedTrending = (trendingSongs && trendingSongs.length > 0)
     ? trendingSongs
     : (propTracks?.filter(t => t.isTrending !== false) || []);
@@ -74,6 +71,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Studio Header - Admin editable logo & site title */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
+          {brandingLoading ? <SkeletonBlock style={styles.headerSkeleton} /> : <>
           {branding.logoUrl ? (
             <Image
               source={resolveImage(branding.logoUrl)}
@@ -89,6 +87,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Text style={styles.studioSubtitle}>{branding.tagline ? branding.tagline.toUpperCase() : 'STUDIO A · MUMBAI'}</Text>
             <Text style={styles.studioTitle}>{branding.siteName || 'Divine Melodies'}</Text>
           </View>
+          </>}
         </View>
 
         <TouchableOpacity
@@ -102,7 +101,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </View>
 
       {/* Featured Release Hero Banner (Configured via Django HomeConfig API) */}
-      {featuredTrack && (
+      {homeLoading ? <View style={styles.heroSkeleton}><SkeletonBlock style={styles.heroSkeletonArtwork} /></View> : featuredTrack && (
         <View style={styles.heroCard}>
           <Image
             source={resolveImage(heroImageUri)}
@@ -154,7 +153,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 }
               >
                 <Text style={styles.heroSecondaryText}>
-                  {homeConfig.secondaryButtonText || 'View LP'}
+                  {homeConfig.secondaryButtonText === 'View LP' ? 'View Album' : (homeConfig.secondaryButtonText || 'View Album')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -184,7 +183,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.horizontalScroll}
       >
-        {displayedTrending.map((track) => {
+        {trendingLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} />) : displayedTrending.map((track) => {
           const isThisPlaying = currentTrack.id === track.id && isPlaying;
           return (
             <TouchableOpacity
@@ -219,7 +218,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Studio Albums Section */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Studio LPs & EPs</Text>
+        <Text style={styles.sectionTitle}>Albums</Text>
         <TouchableOpacity
           onPress={() => onNavigate('albums')}
           style={styles.seeAllRow}
@@ -234,7 +233,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.horizontalScroll}
       >
-        {displayedAlbums.map((album) => (
+        {albumsLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} />) : displayedAlbums.map((album) => (
           <TouchableOpacity
             key={album.id}
             style={styles.albumCard}
@@ -272,7 +271,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.horizontalScroll}
       >
-        {displayedArtists.map((artist) => (
+        {artistsLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} kind="artist" />) : displayedArtists.map((artist) => (
           <TouchableOpacity
             key={artist.id}
             style={styles.artistCard}
@@ -294,7 +293,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </ScrollView>
 
       {/* Studio Capabilities Card */}
-      <View style={styles.servicesBanner}>
+      {/* <View style={styles.servicesBanner}>
         <View style={styles.serviceIconPill}>
           <Sliders size={18} color="#D9A441" />
         </View>
@@ -310,7 +309,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <Text style={styles.servicesBtnText}>Explore Studio Services</Text>
           <ChevronRight size={16} color="#D9A441" />
         </TouchableOpacity>
-      </View>
+      </View> */}
     </ScrollView>
   );
 };
@@ -335,6 +334,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  headerSkeleton: {
+    width: 190,
+    height: 38,
+    borderRadius: 12,
+  },
+  heroSkeleton: {
+    height: 330,
+    borderRadius: 22,
+    marginHorizontal: 16,
+    overflow: 'hidden',
+  },
+  heroSkeletonArtwork: {
+    width: '100%',
+    height: '100%',
   },
   logoBadge: {
     width: 38,

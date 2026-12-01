@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Dimensions,
 } from 'react-native';
 import {
   ArrowLeft,
@@ -19,8 +18,7 @@ import {
 import { Album, ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
 import { useAlbumDetail } from '../hooks/useAlbumDetail';
-
-const { width } = Dimensions.get('window');
+import { DetailSkeleton } from '../components/Skeleton';
 
 interface AlbumDetailScreenProps {
   album: Album;
@@ -42,10 +40,15 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
   onNavigate,
 }) => {
   // Live fetch album from Django backend to support dynamic multiple songs per album
-  const { album: liveAlbum } = useAlbumDetail(initialAlbum?.slug);
+  const { album: liveAlbum, loading } = useAlbumDetail(initialAlbum?.slug);
   const album = liveAlbum || initialAlbum;
+  const albumTracks = Array.isArray(album.tracks) ? album.tracks : [];
 
-  const handlePlayEntry = (entry: typeof album.tracks[0]) => {
+  if (loading) {
+    return <View style={styles.container}><DetailSkeleton /></View>;
+  }
+
+  const handlePlayEntry = (entry: typeof albumTracks[number]) => {
     const matched = allTracks.find(
       (t) => t.slug === entry.slug || t.title === entry.title
     );
@@ -82,10 +85,6 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
     }
   };
 
-  const albumTrackObjects = allTracks.filter(
-    (t) => t.albumSlug === album.slug || t.albumTitle === album.title
-  );
-
   return (
     <ScrollView
       style={styles.container}
@@ -114,7 +113,7 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
         <View style={styles.badgeRow}>
           <View style={styles.badge}>
             <Radio size={12} color="#D9A441" />
-            <Text style={styles.badgeText}>Dolby Atmos 96kHz</Text>
+            <Text style={styles.badgeText}>HD Audio</Text>
           </View>
           <View style={styles.genreBadge}>
             <Text style={styles.genreBadgeText}>{album.genre}</Text>
@@ -132,11 +131,11 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
           {album.releaseYear} · {album.songCount} Tracks · {album.totalDuration}
         </Text>
 
-        {album.tracks.length > 0 && (
+        {albumTracks.length > 0 && (
           <TouchableOpacity
             style={styles.playAllBtn}
             activeOpacity={0.8}
-            onPress={() => handlePlayEntry(album.tracks[0])}
+            onPress={() => handlePlayEntry(albumTracks[0])}
           >
             <Play size={18} color="#0B0B0E" style={{ marginLeft: 2 }} />
             <Text style={styles.playAllText}>Play Album</Text>
@@ -148,10 +147,7 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
       <View style={styles.trackListSection}>
         <Text style={styles.trackListHeading}>Tracklist</Text>
 
-        {album.tracks.map((entry) => {
-          const matchedTrack = allTracks.find(
-            (t) => t.slug === entry.slug || t.title === entry.title
-          );
+        {albumTracks.map((entry, idx) => {
           const isThisPlaying =
             (currentTrack.slug === entry.slug || currentTrack.title === entry.title) &&
             isPlaying;
@@ -164,7 +160,7 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
               onPress={() => handlePlayEntry(entry)}
             >
               <Text style={styles.trackNum}>
-                {entry.trackNumber < 10 ? `0${entry.trackNumber}` : entry.trackNumber}
+                {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
               </Text>
 
               <View style={styles.trackDetails}>
@@ -203,6 +199,9 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
             </TouchableOpacity>
           );
         })}
+        {albumTracks.length === 0 && (
+          <Text style={styles.emptyTracksText}>No tracks are available for this album yet.</Text>
+        )}
       </View>
     </ScrollView>
   );
@@ -327,6 +326,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FAFAFA',
     marginBottom: 12,
+  },
+  emptyTracksText: {
+    color: '#71717A',
+    fontSize: 13,
+    paddingVertical: 20,
+    textAlign: 'center',
   },
   trackRow: {
     flexDirection: 'row',

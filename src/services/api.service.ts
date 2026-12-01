@@ -17,33 +17,35 @@ const getDevHostIp = (): string | null => {
         return ip;
       }
     }
-  } catch {}
+  } catch { }
   return null;
 };
 
 // Resolve host URL based on environment and platform
-const getDefaultBaseUrl = (): string => {
-  // 1. If explicit environment variable is configured
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+export const getDefaultBaseUrl = (): string => {
+  const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (configuredUrl && (__DEV__ || configuredUrl.startsWith('https://'))) {
+    return configuredUrl.replace(/\/$/, '');
   }
 
-  // 2. Dynamically use Metro bundler host IP (reaches host machine from physical phones over Wi-Fi)
-  const devHost = getDevHostIp();
-  if (devHost) {
-    return `http://${devHost}:8000/api`;
+  if (__DEV__) {
+    // Dynamically use Metro's host IP on a physical device during development.
+    const devHost = getDevHostIp();
+    if (devHost) {
+      return `http://${devHost}:8000/api`;
+    }
+    if (Platform.OS === 'android') {
+      return 'http://10.0.2.2:8000/api';
+    }
+    return 'http://localhost:8000/api';
   }
 
-  // 3. Fallback for physical device on LAN
-  if (Platform.OS === 'android') {
-    return 'http://192.168.1.15:8000/api';
-  }
-
-  return 'http://localhost:8000/api';
+  // Production API traffic must be explicitly configured over HTTPS.
+  return '';
 };
 
 const BASE_URL = getDefaultBaseUrl();
-const MASTER_API_KEY = process.env.EXPO_PUBLIC_API_KEY || 'dm-secret-key-prod-2026-divinemelodies-secure-master-key';
+const PUBLIC_API_KEY = process.env.EXPO_PUBLIC_API_KEY;
 
 export interface NormalizedApiError {
   message: string;
@@ -90,14 +92,20 @@ export const apiClient: AxiosInstance = axios.create({
   timeout: 8000,
   headers: {
     'Content-Type': 'application/json',
-    'X-API-Key': MASTER_API_KEY,
+    ...(PUBLIC_API_KEY ? { 'X-API-Key': PUBLIC_API_KEY } : {}),
   },
 });
 
-// Request Interceptor: Attach API Key
+// Request Interceptor: Attach API Key & dynamic base URL
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    config.headers['X-API-Key'] = MASTER_API_KEY;
+    if (PUBLIC_API_KEY) {
+      config.headers['X-API-Key'] = PUBLIC_API_KEY;
+    }
+    const liveBase = getDefaultBaseUrl();
+    if (liveBase && config.baseURL !== liveBase) {
+      config.baseURL = liveBase;
+    }
     return config;
   },
   (error) => Promise.reject(normalizeError(error))

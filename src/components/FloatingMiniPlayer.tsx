@@ -15,6 +15,7 @@ interface FloatingMiniPlayerProps {
   track: Track;
   isPlaying: boolean;
   progressPercent: number;
+  progressSeconds: number;
   onTogglePlay: () => void;
   onNext: () => void;
   onExpand: () => void;
@@ -25,11 +26,15 @@ export const FloatingMiniPlayer: React.FC<FloatingMiniPlayerProps> = ({
   track,
   isPlaying,
   progressPercent,
+  progressSeconds,
   onTogglePlay,
   onNext,
   onExpand,
   onClose,
 }) => {
+  const elapsedMinutes = Math.floor(progressSeconds / 60);
+  const elapsedSeconds = Math.max(0, progressSeconds % 60).toString().padStart(2, '0');
+
   return (
     <View style={styles.dockWrapper}>
       {/* Progress line */}
@@ -45,7 +50,10 @@ export const FloatingMiniPlayer: React.FC<FloatingMiniPlayerProps> = ({
           <Image source={resolveImage(track.coverArt)} style={styles.cover} />
           <View style={styles.textCol}>
             <Text style={styles.title} numberOfLines={1}>{track.title}</Text>
-            <Text style={styles.artist} numberOfLines={1}>{track.artistDisplay}</Text>
+            <View style={styles.detailRow}>
+              <Text style={styles.artist} numberOfLines={1}>{track.artistDisplay}</Text>
+              <Text style={styles.time}>{elapsedMinutes}:{elapsedSeconds} / {track.durationFormatted}</Text>
+            </View>
           </View>
         </Pressable>
 
@@ -131,9 +139,22 @@ const styles = StyleSheet.create({
     color: '#FAFAFA',
   },
   artist: {
+    flex: 1,
     fontSize: 11,
     color: '#A1A1AA',
     marginTop: 1,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 1,
+  },
+  time: {
+    color: '#D9A441',
+    fontSize: 10,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '600',
   },
   playBtn: {
     width: 34,

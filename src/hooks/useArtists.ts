@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Artist } from '../types/music';
 import { getArtists, ArtistFilterParams } from '../services/artists.service';
-// import { ARTISTS } from '../data/mockCatalog';
+import { ARTISTS } from '../data/mockCatalog';
 
 export const useArtists = (params?: ArtistFilterParams) => {
-  const [artists, setArtists] = useState<Artist[]>([]);
-  const [totalCount, setTotalCount] = useState<number>(0);
+  const [artists, setArtists] = useState<Artist[]>(ARTISTS);
+  const [totalCount, setTotalCount] = useState<number>(ARTISTS.length);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -14,17 +14,16 @@ export const useArtists = (params?: ArtistFilterParams) => {
       setLoading(true);
       setError(null);
       const data = await getArtists(params);
-      if (data.results) {
+      if (data.results && data.results.length > 0) {
         setArtists(data.results);
         setTotalCount(data.count);
       } else {
-        setArtists([]);
-        setTotalCount(0);
+        setArtists(ARTISTS);
       }
     } catch (err: any) {
-      console.warn('useArtists error:', err?.message || err);
+      console.warn('useArtists error (using fallback):', err?.message || err);
       setError(err?.message || 'Failed to load artists.');
-      setArtists([]);
+      setArtists(ARTISTS);
     } finally {
       setLoading(false);
     }

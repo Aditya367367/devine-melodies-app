@@ -144,7 +144,7 @@ export const normalizeHomeConfig = (raw: any): HomeScreenConfig => {
     heroImageUrl: raw.hero_image_url || raw.hero_image || null,
     featuredSong: raw.featured_song_detail ? normalizeTrack(raw.featured_song_detail) : null,
     primaryButtonText: raw.primary_button_text || 'Stream Master',
-    secondaryButtonText: raw.secondary_button_text || 'View LP',
+    secondaryButtonText: raw.secondary_button_text === 'View LP' ? 'View Album' : (raw.secondary_button_text || 'View Album'),
     secondaryRoute: (raw.secondary_route || 'album-detail') as any,
   };
 };

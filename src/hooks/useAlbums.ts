@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Album } from '../types/music';
 import { getAlbums, AlbumFilterParams } from '../services/albums.service';
-// import { ALBUMS } from '../data/mockCatalog';
+import { ALBUMS } from '../data/mockCatalog';
 
 export const useAlbums = (params?: AlbumFilterParams) => {
-  const [albums, setAlbums] = useState<Album[]>([]);
-  const [totalCount, setTotalCount] = useState<number>(0);
+  const [albums, setAlbums] = useState<Album[]>(ALBUMS);
+  const [totalCount, setTotalCount] = useState<number>(ALBUMS.length);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -14,17 +14,16 @@ export const useAlbums = (params?: AlbumFilterParams) => {
       setLoading(true);
       setError(null);
       const data = await getAlbums(params);
-      if (data.results) {
+      if (data.results && data.results.length > 0) {
         setAlbums(data.results);
         setTotalCount(data.count);
       } else {
-        setAlbums([]);
-        setTotalCount(0);
+        setAlbums(ALBUMS);
       }
     } catch (err: any) {
-      console.warn('useAlbums error:', err?.message || err);
+      console.warn('useAlbums error (using fallback):', err?.message || err);
       setError(err?.message || 'Failed to load albums.');
-      setAlbums([]);
+      setAlbums(ALBUMS);
     } finally {
       setLoading(false);
     }
