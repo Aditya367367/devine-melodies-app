@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
+import Slider from '@react-native-community/slider';
 
 interface NowPlayingScreenProps {
   track: Track;
@@ -59,9 +60,15 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
   const { width } = useWindowDimensions();
   const artworkSize = Math.min(width - 56, 320);
   const [showLyrics, setShowLyrics] = useState(false);
+  const [isDraggingTimeline, setIsDraggingTimeline] = useState(false);
 
-  const currentSec = Math.floor((progressPercent / 100) * track.durationSec);
-  const remainingSec = Math.max(0, track.durationSec - currentSec);
+  // Keep the native slider uncontrolled while the user drags it. This lets
+  // the native view track the finger without React re-rendering per movement.
+  // No progress-sync useEffect is needed here.
+  const safeProgress = Math.max(0, Math.min(100, progressPercent || 0));
+  const durationSec = Math.max(0, Number(track.durationSec) || 0);
+  const currentSec = Math.floor((safeProgress / 100) * durationSec);
+  const remainingSec = Math.max(0, durationSec - currentSec);
 
   const formatTime = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
@@ -132,27 +139,27 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
           </TouchableOpacity>
         </View>
 
-        {/* Waveform / Interactive Seek Bar */}
+        {/* Draggable playback timeline */}
         <View style={styles.progressSection}>
-          <TouchableOpacity
-            style={styles.progressBarWrapper}
-            activeOpacity={1}
-            onPress={(e) => {
-              const clickX = e.nativeEvent.locationX;
-              const barWidth = width - 48;
-              const pct = Math.max(0, Math.min(100, (clickX / barWidth) * 100));
-              onSeek(pct);
+          <Slider
+            style={styles.timelineSlider}
+            minimumValue={0}
+            maximumValue={100}
+            value={isDraggingTimeline ? undefined : safeProgress}
+            minimumTrackTintColor="#D9A441"
+            maximumTrackTintColor="rgba(255, 255, 255, 0.12)"
+            thumbTintColor="#D9A441"
+            disabled={durationSec <= 0}
+            onSlidingStart={() => {
+              // Pause React-controlled thumb updates for the duration of the drag.
+              setIsDraggingTimeline(true);
             }}
-          >
-            <View style={styles.progressBarBg}>
-              <View
-                style={[
-                  styles.progressBarActive,
-                  { width: `${Math.min(100, Math.max(0, progressPercent))}%` },
-                ]}
-              />
-            </View>
-          </TouchableOpacity>
+            onSlidingComplete={(value) => {
+              const target = Math.max(0, Math.min(100, value));
+              onSeek(target); // Seek the player once, after the finger is released.
+              setIsDraggingTimeline(false);
+            }}
+          />
 
           <View style={styles.timeRow}>
             <Text style={styles.timeText}>{formatTime(currentSec)}</Text>
@@ -351,19 +358,9 @@ const styles = StyleSheet.create({
     width: '100%',
     marginVertical: 12,
   },
-  progressBarWrapper: {
-    paddingVertical: 8,
+  timelineSlider: {
     width: '100%',
-  },
-  progressBarBg: {
-    height: 5,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  progressBarActive: {
-    height: '100%',
-    backgroundColor: '#D9A441',
+    height: 40,
   },
   timeRow: {
     flexDirection: 'row',

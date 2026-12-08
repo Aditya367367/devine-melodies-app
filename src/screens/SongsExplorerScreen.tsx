@@ -10,7 +10,6 @@ import {
   StyleSheet,
   Modal,
   ScrollView,
-  useWindowDimensions,
 } from 'react-native';
 import { Search, Play, Pause, Filter, X, Music2 } from 'lucide-react-native';
 import { Track } from '../types/music';
@@ -21,6 +20,7 @@ import { useAlbums } from '../hooks/useAlbums';
 import { useLanguages } from '../hooks/useLanguages';
 import { useDebounce } from '../hooks/useDebounce';
 import { ListRowSkeleton } from '../components/Skeleton';
+import { useResponsiveLayout } from '../utils/responsive';
 
 interface SongsExplorerScreenProps {
   tracks?: Track[];
@@ -46,8 +46,12 @@ export const SongsExplorerScreen: React.FC<SongsExplorerScreenProps> = ({
   isPlaying,
   onPlayTrack,
 }) => {
-  const { width: screenWidth } = useWindowDimensions();
-  const genreCardWidth = (screenWidth - 32 - CARD_GAP * 2) / 3;
+  const { contentWidth, isCompactMobile } = useResponsiveLayout();
+  const genreColumns = contentWidth >= 680 ? 3 : 2;
+  const genreCardWidth = Math.floor(
+    (contentWidth - 32 - CARD_GAP * (genreColumns - 1)) / genreColumns
+  );
+  const genreCardHeight = isCompactMobile ? 60 : 66;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState<string | undefined>();
   const [selectedLanguageSlug, setSelectedLanguageSlug] = useState<string | undefined>();
@@ -112,7 +116,11 @@ export const SongsExplorerScreen: React.FC<SongsExplorerScreenProps> = ({
             key={genre.name}
             style={[
               styles.genreCard,
-              { borderColor: genre.color, width: genreCardWidth },
+              {
+                borderColor: genre.color,
+                width: genreCardWidth,
+                height: genreCardHeight,
+              },
               isSelected && styles.genreCardSelected,
             ]}
             activeOpacity={0.8}
@@ -520,16 +528,16 @@ const styles = StyleSheet.create({
   filterTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
     backgroundColor: 'rgba(217, 164, 65, 0.12)',
     borderWidth: 1,
     borderColor: 'rgba(217, 164, 65, 0.3)',
   },
   filterTagText: {
-    fontSize: 11,
+    fontSize: 12,
     color: '#D9A441',
     fontWeight: '600',
   },
@@ -646,7 +654,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#141419',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    maxHeight: '70%',
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    maxHeight: '75%',
     paddingBottom: 30,
   },
   modalHeader: {

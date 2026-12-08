@@ -41,10 +41,24 @@
           "enableBackgroundPlayback": true,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
       ]
     ],
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "daf5c710-d3ff-436c-8d0f-74dfc871c618"
+      }
+    },
+    "owner": "officech918"
   }
 }

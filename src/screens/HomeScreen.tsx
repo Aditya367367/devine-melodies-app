@@ -22,6 +22,7 @@ import { useHomeConfig } from '../hooks/useHomeConfig';
 import { useTrendingSongs } from '../hooks/useTrendingSongs';
 import { useBranding } from '../hooks/useBranding';
 import { HorizontalCardSkeleton, SkeletonBlock } from '../components/Skeleton';
+import { useResponsiveLayout } from '../utils/responsive';
 
 interface HomeScreenProps {
   tracks?: Track[];
@@ -50,6 +51,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const { branding, loading: brandingLoading } = useBranding();
   const { homeConfig, loading: homeLoading } = useHomeConfig();
   const { trendingSongs, loading: trendingLoading } = useTrendingSongs();
+  const { contentWidth, isCompactMobile, isTablet } = useResponsiveLayout();
+
+  const heroHeight = isTablet ? 290 : isCompactMobile ? 228 : 252;
+  const trackCardWidth = isTablet ? 152 : isCompactMobile ? 122 : 134;
+  const albumCardWidth = isTablet
+    ? 256
+    : Math.min(Math.max(Math.round(contentWidth * 0.58), 204), 240);
+  const albumCoverHeight = isTablet ? 120 : isCompactMobile ? 96 : 104;
 
   // Dynamic values with fallback to props / mock data
   const displayedAlbums = propAlbums || [];
@@ -72,37 +81,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           {brandingLoading ? <SkeletonBlock style={styles.headerSkeleton} /> : <>
-          {branding.logoUrl ? (
-            <Image
-              source={resolveImage(branding.logoUrl)}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
-          ) : (
-            <View style={styles.logoBadge}>
-              <Disc3 size={18} color="#0B0B0E" />
+            {branding.logoUrl ? (
+              <Image
+                source={resolveImage(branding.logoUrl)}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
+            ) : (
+              <View style={styles.logoBadge}>
+                <Disc3 size={18} color="#0B0B0E" />
+              </View>
+            )}
+            <View style={styles.headerTextCol}>
+              <Text style={styles.studioSubtitle} numberOfLines={1}>{branding.tagline ? branding.tagline.toUpperCase() : 'STUDIO A · MUMBAI'}</Text>
+              <Text style={styles.studioTitle} numberOfLines={1}>{branding.siteName || 'Divine Melodies'}</Text>
             </View>
-          )}
-          <View>
-            <Text style={styles.studioSubtitle}>{branding.tagline ? branding.tagline.toUpperCase() : 'STUDIO A · MUMBAI'}</Text>
-            <Text style={styles.studioTitle}>{branding.siteName || 'Divine Melodies'}</Text>
-          </View>
           </>}
         </View>
 
-        <TouchableOpacity
+        {/* <TouchableOpacity
           style={styles.quickActionBadge}
           onPress={() => onNavigate('contact')}
           activeOpacity={0.8}
-        >
-          <Sparkles size={13} color="#D9A441" />
-          <Text style={styles.quickActionText}>Book Session</Text>
-        </TouchableOpacity>
+        > */}
+        {/* <Sparkles size={13} color="#D9A441" />
+          <Text style={styles.quickActionText}>Book Session</Text> */}
+        {/* </TouchableOpacity> */}
       </View>
 
       {/* Featured Release Hero Banner (Configured via Django HomeConfig API) */}
-      {homeLoading ? <View style={styles.heroSkeleton}><SkeletonBlock style={styles.heroSkeletonArtwork} /></View> : featuredTrack && (
-        <View style={styles.heroCard}>
+      {homeLoading ? <View style={[styles.heroSkeleton, { height: heroHeight }]}><SkeletonBlock style={styles.heroSkeletonArtwork} /></View> : featuredTrack && (
+        <View style={[styles.heroCard, { height: heroHeight }]}>
           <Image
             source={resolveImage(heroImageUri)}
             style={styles.heroImage}
@@ -183,16 +192,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.horizontalScroll}
       >
-        {trendingLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} />) : displayedTrending.map((track) => {
+        {trendingLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} width={trackCardWidth} />) : displayedTrending.map((track) => {
           const isThisPlaying = currentTrack.id === track.id && isPlaying;
           return (
             <TouchableOpacity
               key={track.id}
-              style={styles.trackCard}
+              style={[styles.trackCard, { width: trackCardWidth }]}
               activeOpacity={0.8}
               onPress={() => onPlayTrack(track)}
             >
-              <View style={styles.trackCoverWrapper}>
+              <View style={[styles.trackCoverWrapper, { width: trackCardWidth, height: trackCardWidth }]}>
                 <Image
                   source={resolveImage(track.coverArt)}
                   style={styles.trackCover}
@@ -233,16 +242,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.horizontalScroll}
       >
-        {albumsLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} />) : displayedAlbums.map((album) => (
+        {albumsLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} kind="album" width={albumCardWidth} />) : displayedAlbums.map((album) => (
           <TouchableOpacity
             key={album.id}
-            style={styles.albumCard}
+            style={[styles.albumCard, { width: albumCardWidth }]}
             activeOpacity={0.8}
             onPress={() => onNavigate('album-detail', album.slug)}
           >
             <Image
               source={resolveImage(album.coverArt)}
-              style={styles.albumCover}
+              style={[styles.albumCover, { width: albumCardWidth, height: albumCoverHeight }]}
+              resizeMode="cover"
             />
             <Text style={styles.albumTitle} numberOfLines={1}>
               {album.title}
@@ -331,9 +341,13 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   headerLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  headerTextCol: {
+    flex: 1,
   },
   headerSkeleton: {
     width: 190,
@@ -571,12 +585,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   albumCard: {
-    width: 150,
+    width: 216,
   },
   albumCover: {
-    width: 150,
-    height: 150,
-    borderRadius: 18,
+    width: 216,
+    height: 104,
+    borderRadius: 16,
     backgroundColor: '#1E1E24',
   },
   albumTitle: {

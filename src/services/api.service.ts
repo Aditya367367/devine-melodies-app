@@ -1,8 +1,16 @@
-import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
+
+import axios, {
+  AxiosError,
+  AxiosInstance,
+} from 'axios';
+
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
-// Helper to dynamically extract the host machine's LAN IP from Metro bundler
+// ======================================================
+// FIND DEVELOPMENT COMPUTER IP
+// ======================================================
+
 const getDevHostIp = (): string | null => {
   try {
     const hostUri =
@@ -13,39 +21,68 @@ const getDevHostIp = (): string | null => {
 
     if (hostUri) {
       const ip = hostUri.split(':')[0];
-      if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
+
+      if (
+        ip &&
+        ip !== 'localhost' &&
+        ip !== '127.0.0.1'
+      ) {
         return ip;
       }
     }
-  } catch { }
+  } catch (error) {
+    console.warn('Could not detect development IP:', error);
+  }
+
   return null;
 };
 
-// Resolve host URL based on environment and platform
+// ======================================================
+// API BASE URL
+// ======================================================
+
 export const getDefaultBaseUrl = (): string => {
-  const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
-  if (configuredUrl && (__DEV__ || configuredUrl.startsWith('https://'))) {
-    return configuredUrl.replace(/\/$/, '');
+  const configuredUrl =
+    process.env.EXPO_PUBLIC_API_URL?.trim();
+
+  // Use configured URL in development and production.
+  if (configuredUrl) {
+    return configuredUrl.replace(/\/+$/, '');
   }
 
+  // Development fallbacks.
   if (__DEV__) {
-    // Dynamically use Metro's host IP on a physical device during development.
     const devHost = getDevHostIp();
+
     if (devHost) {
       return `http://${devHost}:8000/api`;
     }
+
     if (Platform.OS === 'android') {
       return 'http://10.0.2.2:8000/api';
     }
+
     return 'http://localhost:8000/api';
   }
 
-  // Production API traffic must be explicitly configured over HTTPS.
+  console.error(
+    'Production API URL is not configured.'
+  );
+
   return '';
 };
 
+// ======================================================
+// BASE CONFIGURATION
+// ======================================================
+
 const BASE_URL = getDefaultBaseUrl();
-const PUBLIC_API_KEY = process.env.EXPO_PUBLIC_API_KEY;
+
+console.log('API Base URL:', BASE_URL);
+
+// ======================================================
+// NORMALIZED ERROR TYPE
+// ======================================================
 
 export interface NormalizedApiError {
   message: string;
@@ -54,71 +91,110 @@ export interface NormalizedApiError {
   originalError?: any;
 }
 
-export const normalizeError = (error: any): NormalizedApiError => {
+// ======================================================
+// ERROR HANDLING
+// ======================================================
+
+export const normalizeError = (
+  error: any
+): NormalizedApiError => {
+
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError<any>;
+
     if (axiosError.response) {
       const data = axiosError.response.data;
-      const message =
-        (typeof data === 'object' && data?.detail) ||
-        (typeof data === 'object' && data?.message) ||
-        (typeof data === 'string' && data) ||
-        `Request failed with status ${axiosError.response.status}`;
+
+      const serverMessage =
+        typeof data === 'object' && data !== null
+          ? data.detail || data.message
+          : typeof data === 'string'
+            ? data
+            : null;
+
       return {
-        message,
+        message:
+          typeof serverMessage === 'string'
+            ? serverMessage
+            : `Request failed with status ${axiosError.response.status}`,
+
         statusCode: axiosError.response.status,
+
         isNetworkError: false,
+
         originalError: error,
       };
-    } else if (axiosError.request) {
+    }
+
+    if (axiosError.request) {
       return {
-        message: 'Network error: Server is unreachable. Check backend connection.',
+        message:
+          'Network error: Server is unreachable. Check your backend connection.',
+
         isNetworkError: true,
+
         originalError: error,
       };
     }
   }
 
   return {
-    message: error?.message || 'An unexpected error occurred.',
+    message:
+      error?.message || 'An unexpected error occurred.',
+
     isNetworkError: false,
+
     originalError: error,
   };
 };
 
-// Create global Axios instance
+// ======================================================
+// AXIOS INSTANCE
+// ======================================================
+
 export const apiClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
-  timeout: 8000,
+
+  timeout: 15000,
+
   headers: {
     'Content-Type': 'application/json',
-    ...(PUBLIC_API_KEY ? { 'X-API-Key': PUBLIC_API_KEY } : {}),
+    Accept: 'application/json',
   },
 });
 
-// Request Interceptor: Attach API Key & dynamic base URL
+// ======================================================
+// REQUEST INTERCEPTOR
+// ======================================================
+
 apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    if (PUBLIC_API_KEY) {
-      config.headers['X-API-Key'] = PUBLIC_API_KEY;
-    }
-    const liveBase = getDefaultBaseUrl();
-    if (liveBase && config.baseURL !== liveBase) {
-      config.baseURL = liveBase;
-    }
+  (config) => {
     return config;
   },
-  (error) => Promise.reject(normalizeError(error))
+
+  (error) => {
+    return Promise.reject(normalizeError(error));
+  }
 );
 
-// Response Interceptor: Normalize Errors
+// ======================================================
+// RESPONSE INTERCEPTOR
+// ======================================================
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(normalizeError(error))
+
+  (error) => {
+    return Promise.reject(normalizeError(error));
+  }
 );
 
+// ======================================================
+// MANUAL BASE URL UPDATE
+// ======================================================
+
 export const setApiBaseUrl = (url: string) => {
-  apiClient.defaults.baseURL = url;
+  apiClient.defaults.baseURL = url.trim().replace(/\/+$/, '');
 };
 
 export default apiClient;
