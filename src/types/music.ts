@@ -2,6 +2,7 @@ export type ScreenRoute =
   | 'home'
   | 'songs'
   | 'privacy-policy'
+  | 'support'
   | 'song-detail'
   | 'albums'
   | 'album-detail'

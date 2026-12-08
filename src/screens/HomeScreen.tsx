@@ -15,6 +15,7 @@ import {
   Sparkles,
   Sliders,
   Radio,
+  Headset,
 } from 'lucide-react-native';
 import { Album, Artist, ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
@@ -23,6 +24,7 @@ import { useTrendingSongs } from '../hooks/useTrendingSongs';
 import { useBranding } from '../hooks/useBranding';
 import { HorizontalCardSkeleton, SkeletonBlock } from '../components/Skeleton';
 import { useResponsiveLayout } from '../utils/responsive';
+import { LinearGradient } from 'expo-linear-gradient';
 
 interface HomeScreenProps {
   tracks?: Track[];
@@ -99,14 +101,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </>}
         </View>
 
-        {/* <TouchableOpacity
+        <TouchableOpacity
           style={styles.quickActionBadge}
-          onPress={() => onNavigate('contact')}
+          onPress={() => onNavigate('support')}
           activeOpacity={0.8}
-        > */}
-        {/* <Sparkles size={13} color="#D9A441" />
-          <Text style={styles.quickActionText}>Book Session</Text> */}
-        {/* </TouchableOpacity> */}
+          accessibilityRole="button"
+          accessibilityLabel="Help and support"
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        >
+          <Headset size={14} color="#D9A441" />
+          <Text style={styles.quickActionText}>Help</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Featured Release Hero Banner (Configured via Django HomeConfig API) */}
@@ -117,7 +122,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             style={styles.heroImage}
             resizeMode="cover"
           />
-          <View style={styles.heroOverlay}>
+          <LinearGradient
+            colors={['rgba(11,11,14,0.05)', 'rgba(11,11,14,0.55)', 'rgba(11,11,14,0.95)']}
+            locations={[0, 0.45, 1]}
+            style={styles.heroOverlay}
+          >
             <View style={styles.heroBadgeRow}>
               <View style={styles.spotlightPill}>
                 <Radio size={12} color="#D9A441" />
@@ -166,7 +175,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </LinearGradient>
         </View>
       )}
 
@@ -420,8 +429,10 @@ const styles = StyleSheet.create({
   },
   heroOverlay: {
     position: 'absolute',
-    inset: 0,
-    backgroundColor: 'rgba(11, 11, 14, 0.65)',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     padding: 20,
     justifyContent: 'flex-end',
   },

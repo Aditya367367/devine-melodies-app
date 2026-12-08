@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Home, Music2, Disc, Users, ShieldCheck } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Disc, Headset, Home, Music2, Users } from 'lucide-react-native';
 import { ScreenRoute } from '../types/music';
+import { colors, HIT } from '../theme';
 
 interface BottomNavBarProps {
   activeRoute: ScreenRoute;
@@ -9,59 +10,52 @@ interface BottomNavBarProps {
   onNavigate: (route: ScreenRoute) => void;
 }
 
-export const BottomNavBar: React.FC<BottomNavBarProps> = ({
-  activeRoute,
-  isPlaying,
-  onNavigate,
-}) => {
-  const tabs: { route: ScreenRoute; label: string; icon: any }[] = [
-    { route: 'home', label: 'Home', icon: Home },
-    { route: 'songs', label: 'Songs', icon: Music2 },
-    { route: 'albums', label: 'Albums', icon: Disc },
-    { route: 'artists', label: 'Artists', icon: Users },
-    { route: 'privacy-policy', label: 'Privacy', icon: ShieldCheck },
-  ];
+const TABS: { route: ScreenRoute; label: string; icon: typeof Home; matches: ScreenRoute[] }[] = [
+  { route: 'home', label: 'Home', icon: Home, matches: ['home'] },
+  { route: 'songs', label: 'Songs', icon: Music2, matches: ['songs'] },
+  { route: 'albums', label: 'Albums', icon: Disc, matches: ['albums', 'album-detail'] },
+  { route: 'artists', label: 'Artists', icon: Users, matches: ['artists', 'artist-detail'] },
+  { route: 'support', label: 'Support', icon: Headset, matches: ['support', 'privacy-policy'] },
+];
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.navBar}>
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeRoute === tab.route;
-          const isSongsTab = tab.route === 'songs';
+export const BottomNavBar: React.FC<BottomNavBarProps> = ({ activeRoute, isPlaying, onNavigate }) => (
+  <View style={styles.container}>
+    <View style={styles.navBar} accessibilityRole="tablist">
+      {TABS.map((tab) => {
+        const Icon = tab.icon;
+        // Detail screens keep their parent tab highlighted.
+        const isActive = tab.matches.includes(activeRoute);
+        const showPlaying = tab.route === 'songs' && isPlaying;
 
-          return (
-            <TouchableOpacity
-              key={tab.route}
-              onPress={() => onNavigate(tab.route)}
-              style={styles.tabItem}
-              activeOpacity={0.7}
+        return (
+          <Pressable
+            key={tab.route}
+            onPress={() => onNavigate(tab.route)}
+            style={({ pressed }) => [styles.tabItem, pressed && styles.pressed]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+            accessibilityLabel={showPlaying ? `${tab.label}, now playing` : tab.label}
+          >
+            <View style={[styles.iconPill, isActive && styles.iconPillActive]}>
+              <Icon
+                size={20}
+                color={isActive ? colors.gold : colors.textMuted}
+                strokeWidth={isActive ? 2.3 : 1.8}
+              />
+              {showPlaying && <View style={styles.playingDot} />}
+            </View>
+            <Text
+              style={[styles.tabLabel, isActive ? styles.activeLabel : styles.inactiveLabel]}
+              numberOfLines={1}
             >
-              <View style={styles.iconWrapper}>
-                <Icon
-                  size={20}
-                  color={isActive ? '#D9A441' : '#71717A'}
-                  strokeWidth={isActive ? 2.2 : 1.8}
-                />
-                {isSongsTab && isPlaying && (
-                  <View style={styles.playingPulseDot} />
-                )}
-              </View>
-              <Text
-                style={[
-                  styles.tabLabel,
-                  isActive ? styles.activeLabel : styles.inactiveLabel,
-                ]}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
-  );
-};
+  </View>
+);
 
 const styles = StyleSheet.create({
   container: {
@@ -73,46 +67,59 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: '#121217',
-    borderRadius: 22,
-    paddingVertical: 9,
+    backgroundColor: colors.surface,
+    borderRadius: 24,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: colors.border,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    elevation: 12,
   },
   tabItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  iconWrapper: {
-    position: 'relative',
+    flex: 1,
+    minHeight: HIT + 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playingPulseDot: {
+  pressed: {
+    opacity: 0.7,
+  },
+  iconPill: {
+    width: 52,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconPillActive: {
+    backgroundColor: colors.goldSoft,
+  },
+  playingDot: {
     position: 'absolute',
-    top: -2,
-    right: -5,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#D9A441',
+    top: 3,
+    right: 12,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: colors.gold,
+    borderWidth: 1.5,
+    borderColor: colors.surface,
   },
   tabLabel: {
-    fontSize: 10,
-    marginTop: 4,
-    fontWeight: '500',
+    fontSize: 11,
+    marginTop: 3,
+    letterSpacing: 0.1,
   },
   activeLabel: {
-    color: '#D9A441',
+    color: colors.gold,
     fontWeight: '700',
   },
   inactiveLabel: {
-    color: '#71717A',
+    color: colors.textMuted,
+    fontWeight: '500',
   },
 });

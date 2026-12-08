@@ -16,8 +16,8 @@ import {
   MapPin,
   Music,
   Music2,
-  Instagram,
-  Youtube,
+  Camera,
+  PlayCircle,
   Globe2,
 } from 'lucide-react-native';
 import { Artist, ScreenRoute, Track } from '../types/music';
@@ -56,8 +56,8 @@ export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
   const socialLinks = [
     { label: 'Spotify', url: artist.socials.spotify, Icon: Music2 },
     { label: 'Apple Music', url: artist.socials.appleMusic, Icon: Music },
-    { label: 'YouTube', url: artist.socials.youtube, Icon: Youtube },
-    { label: 'Instagram', url: artist.socials.instagram, Icon: Instagram },
+    { label: 'YouTube', url: artist.socials.youtube, Icon: PlayCircle },
+    { label: 'Instagram', url: artist.socials.instagram, Icon: Camera },
   ].filter((link) => /^https:\/\//i.test(link.url));
 
   const openSocialLink = async (url: string) => {

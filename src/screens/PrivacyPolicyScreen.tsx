@@ -1,6 +1,7 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ShieldCheck } from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ArrowLeft, ShieldCheck } from 'lucide-react-native';
+import { colors, HIT } from '../theme';
 
 const POLICY_SECTIONS = [
   {
@@ -21,20 +22,35 @@ const POLICY_SECTIONS = [
   },
   {
     title: 'Contact and updates',
-    body: 'For privacy questions or requests, contact Divine Melodies through the support channel provided by your studio or account administrator. We may update this policy and will post the revised version here.',
+    body: 'For privacy questions or requests, use the Support tab in the app or email our support team. We may update this policy and will post the revised version here.',
   },
 ];
 
-export const PrivacyPolicyScreen: React.FC = () => (
+interface PrivacyPolicyScreenProps {
+  onBack?: () => void;
+}
+
+export const PrivacyPolicyScreen: React.FC<PrivacyPolicyScreenProps> = ({ onBack }) => (
   <ScrollView
     style={styles.container}
     contentContainerStyle={styles.content}
     showsVerticalScrollIndicator={false}
   >
+    {onBack && (
+      <Pressable
+        onPress={onBack}
+        style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        hitSlop={8}
+      >
+        <ArrowLeft size={20} color={colors.text} />
+      </Pressable>
+    )}
     <View style={styles.heroIcon}>
       <ShieldCheck size={24} color="#D9A441" />
     </View>
-    <Text style={styles.title}>Privacy Policy</Text>
+    <Text style={styles.title} accessibilityRole="header">Privacy Policy</Text>
     <Text style={styles.updated}>Last updated: December 1, 2026</Text>
     <Text style={styles.intro}>
       Divine Melodies respects your privacy. This policy explains how we handle
@@ -60,6 +76,17 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 116,
   },
+  backBtn: {
+    width: HIT,
+    height: HIT,
+    borderRadius: HIT / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 16,
+  },
   heroIcon: {
     width: 48,
     height: 48,
@@ -76,7 +103,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   updated: {
-    color: '#71717A',
+    color: colors.textMuted,
     fontSize: 12,
     marginTop: 5,
   },

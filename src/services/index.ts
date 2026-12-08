@@ -7,3 +7,4 @@ export * from './albums.service';
 export * from './artists.service';
 export * from './genres.service';
 export * from './languages.service';
+export * from './support.service';

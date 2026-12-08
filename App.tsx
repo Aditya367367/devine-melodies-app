@@ -27,8 +27,13 @@ import { ArtistsDirectoryScreen } from './src/screens/ArtistsDirectoryScreen';
 import { ArtistProfileScreen } from './src/screens/ArtistProfileScreen';
 import { NowPlayingScreen } from './src/screens/NowPlayingScreen';
 import { PrivacyPolicyScreen } from './src/screens/PrivacyPolicyScreen';
+import { SupportScreen } from './src/screens/SupportScreen';
 import { useSongs, useAlbums, useArtists } from './src/hooks';
 import { MAX_APP_WIDTH } from './src/utils/responsive';
+
+const SUPPORTED_ROUTES = new Set<ScreenRoute>([
+  'home', 'songs', 'albums', 'album-detail', 'artists', 'artist-detail', 'privacy-policy', 'support',
+]);
 
 export default function App() {
   const { songs: catalogSongs } = useSongs();
@@ -80,6 +85,25 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  // Navigation.
+  const goBack = useCallback((): boolean => {
+    if (history.length > 1) {
+      const nextHistory = history.slice(0, -1);
+      const previous = nextHistory[nextHistory.length - 1];
+      setHistory(nextHistory);
+      setRoute(previous.route);
+      setSlug(previous.slug);
+      return true;
+    }
+    if (route !== 'home') {
+      setHistory([{ route: 'home' }]);
+      setRoute('home');
+      setSlug(undefined);
+      return true;
+    }
+    return false;
+  }, [history, route]);
+
   // Android hardware back button.
   useEffect(() => {
     const onBack = () => {
@@ -87,62 +111,63 @@ export default function App() {
         setIsNowPlayingOpen(false);
         return true;
       }
-
-      if (history.length > 1) {
-        const nextHistory = [...history];
-        nextHistory.pop();
-        const previous = nextHistory[nextHistory.length - 1];
-        setHistory(nextHistory);
-        setRoute(previous.route);
-        setSlug(previous.slug);
-        return true;
-      }
-
-      return false;
+      return goBack();
     };
 
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      onBack
-    );
-
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBack);
     return () => subscription.remove();
-  }, [history, isNowPlayingOpen]);
+  }, [goBack, isNowPlayingOpen]);
 
-  // Navigation.
   const handleNavigate = useCallback((nextRoute: ScreenRoute, nextSlug?: string) => {
     if (nextRoute === 'song-detail') {
       setIsNowPlayingOpen(true);
       return;
     }
 
-    setHistory((previous) => [...previous, { route: nextRoute, slug: nextSlug }]);
-    setRoute(nextRoute);
+    // Unknown routes (e.g. legacy 'contact') used to render Home while still
+    // pushing history. Map them to a real screen instead.
+    const target: ScreenRoute = SUPPORTED_ROUTES.has(nextRoute)
+      ? nextRoute
+      : nextRoute === 'contact' ? 'support' : 'home';
+
+    setHistory((previous) => {
+      const top = previous[previous.length - 1];
+      if (top && top.route === target && top.slug === nextSlug) return previous;
+      return [...previous, { route: target, slug: nextSlug }];
+    });
+    setRoute(target);
     setSlug(nextSlug);
   }, []);
 
+  // Bottom tabs reset the stack so back history doesn't grow on every tab tap.
+  const handleTabPress = useCallback((nextRoute: ScreenRoute) => {
+    setHistory(nextRoute === 'home' ? [{ route: 'home' }] : [{ route: 'home' }, { route: nextRoute }]);
+    setRoute(nextRoute);
+    setSlug(undefined);
+  }, []);
+
   const handleBack = useCallback(() => {
-    if (history.length > 1) {
-      const nextHistory = [...history];
-      nextHistory.pop();
-      const previous = nextHistory[nextHistory.length - 1];
-      setHistory(nextHistory);
-      setRoute(previous.route);
-      setSlug(previous.slug);
-    } else {
-      setRoute('home');
-      setSlug(undefined);
-    }
-  }, [history]);
+    goBack();
+  }, [goBack]);
 
   // Playback handlers.
-  const handlePlayTrack = useCallback((track: Track) => {
+  /** Always (re)start a track from the beginning: used by next/prev/auto-advance. */
+  const startTrack = useCallback((track: Track) => {
     setCurrentTrack(track);
     nativeAudio.playTrack(track);
     setMiniPlayerVisible(true);
     setProgressPercent(0);
     setProgressSeconds(0);
   }, []);
+
+  /** Tapping a track in the UI: toggles if it's already the loaded track. */
+  const handlePlayTrack = useCallback((track: Track) => {
+    if (track.id === currentTrackRef.current.id && nativeAudio.isMiniPlayerVisible) {
+      nativeAudio.togglePlayPause();
+      return;
+    }
+    startTrack(track);
+  }, [startTrack]);
 
   const handleTogglePlay = useCallback(() => {
     nativeAudio.togglePlayPause();
@@ -164,8 +189,8 @@ export default function App() {
       nextTrack = list[(currentIndex + 1) % list.length];
     }
 
-    handlePlayTrack(nextTrack);
-  }, [handlePlayTrack]);
+    startTrack(nextTrack);
+  }, [startTrack]);
 
   // When a song finishes, automatically play the next song.
   // The audio engine handles Repeat One itself; otherwise this callback
@@ -186,10 +211,15 @@ export default function App() {
   }, [repeat]);
 
   const handlePrevTrack = useCallback(() => {
+    // Standard player behaviour: restart the song if we're more than 3s in.
+    if (progressSeconds > 3) {
+      nativeAudio.seekTo(0);
+      return;
+    }
     const list = allSongs.length > 0 ? allSongs : TRACKS;
     const index = list.findIndex((track) => track.id === currentTrack.id);
-    handlePlayTrack(list[(index - 1 + list.length) % list.length]);
-  }, [allSongs, currentTrack, handlePlayTrack]);
+    startTrack(list[(index - 1 + list.length) % list.length]);
+  }, [allSongs, currentTrack, startTrack, progressSeconds]);
 
   const handleCloseMiniPlayer = useCallback(() => {
     nativeAudio.closeMiniPlayer();
@@ -281,7 +311,10 @@ export default function App() {
       }
 
       case 'privacy-policy':
-        return <PrivacyPolicyScreen />;
+        return <PrivacyPolicyScreen onBack={history.length > 2 ? handleBack : undefined} />;
+
+      case 'support':
+        return <SupportScreen initialCategory={slug} onNavigate={handleNavigate} />;
 
       default:
         return (
@@ -329,7 +362,7 @@ export default function App() {
           <BottomNavBar
             activeRoute={route}
             isPlaying={isPlaying}
-            onNavigate={handleNavigate}
+            onNavigate={handleTabPress}
           />
         </View>
 
