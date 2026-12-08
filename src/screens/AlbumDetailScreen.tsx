@@ -135,7 +135,12 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
           <TouchableOpacity
             style={styles.playAllBtn}
             activeOpacity={0.8}
-            onPress={() => handlePlayEntry(albumTracks[0])}
+            onPress={() => {
+              // "Play" must never pause: skip if the first track is already playing.
+              const first = albumTracks[0];
+              const alreadyPlaying = isPlaying && (currentTrack.slug === first.slug || currentTrack.title === first.title);
+              if (!alreadyPlaying) handlePlayEntry(first);
+            }}
           >
             <Play size={18} color="#0B0B0E" style={{ marginLeft: 2 }} />
             <Text style={styles.playAllText}>Play Album</Text>
