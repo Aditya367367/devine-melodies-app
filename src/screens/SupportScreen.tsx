@@ -16,10 +16,13 @@ import {
   CircleAlert,
   CircleCheck,
   Clock,
+  CodeXml,
+  ExternalLink,
   Headset,
   Mail,
   Send,
   ShieldCheck,
+  UserRound,
 } from 'lucide-react-native';
 import { ScreenRoute } from '../types/music';
 import {
@@ -54,6 +57,16 @@ const FAQS = [
     a: 'Choose "Studio booking", tell us your preferred dates and the type of project, and our team will reply by email.',
   },
 ];
+
+const DEVELOPER = {
+  name: 'Aditya Chauhan',
+  role: 'Music Platform APIs & Cloud Architecture',
+  links: [
+    { key: 'email', label: 'Email', value: 'Suryachauhan367367@gmail.com', url: 'mailto:Suryachauhan367367@gmail.com', Icon: Mail },
+    { key: 'github', label: 'GitHub', value: 'Aditya367367', url: 'https://github.com/Aditya367367', Icon: CodeXml },
+    { key: 'linkedin', label: 'LinkedIn', value: 'Aditya Chauhan', url: 'https://www.linkedin.com/in/aditya-chauhan-1b1a95228/', Icon: UserRound },
+  ],
+};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MESSAGE_MAX = 5000;
@@ -349,6 +362,37 @@ export const SupportScreen: React.FC<SupportScreenProps> = ({ initialCategory, o
           <Text style={styles.linkText}>Privacy Policy</Text>
           <ChevronRight size={18} color={colors.textMuted} />
         </Pressable>
+
+        {/* Developer */}
+        <Text style={styles.sectionTitle} accessibilityRole="header">Developer</Text>
+        <View style={styles.devCard}>
+          <View style={styles.devHeader}>
+            <View style={styles.devAvatar}>
+              <Text style={styles.devInitials}>AC</Text>
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.devName}>{DEVELOPER.name}</Text>
+              <Text style={styles.devRole}>{DEVELOPER.role}</Text>
+            </View>
+          </View>
+          {DEVELOPER.links.map(({ key, label, value, url, Icon }) => (
+            <Pressable
+              key={key}
+              style={({ pressed }) => [styles.devLink, pressed && styles.pressed]}
+              onPress={() => Linking.openURL(url).catch(() => undefined)}
+              accessibilityRole="link"
+              accessibilityLabel={`${label}: ${value}`}
+            >
+              <Icon size={17} color={colors.gold} />
+              <View style={styles.flex}>
+                <Text style={styles.devLinkLabel}>{label}</Text>
+                <Text style={styles.devLinkValue} numberOfLines={1}>{value}</Text>
+              </View>
+              <ExternalLink size={15} color={colors.textMuted} />
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.copyright}>© 2026 Aditya Chauhan. All rights reserved.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -483,6 +527,26 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.border,
   },
   linkText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
+
+  devCard: {
+    backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border,
+    padding: space.lg,
+  },
+  devHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
+  devAvatar: {
+    width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.goldBorder,
+  },
+  devInitials: { color: colors.gold, fontSize: 16, fontWeight: '800' },
+  devName: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  devRole: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
+  devLink: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: HIT,
+    paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border,
+  },
+  devLinkLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  devLinkValue: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  copyright: { color: colors.textMuted, fontSize: 11, textAlign: 'center', marginTop: space.lg },
 });
 
 export default SupportScreen;
