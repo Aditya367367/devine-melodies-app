@@ -2,10 +2,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { Artist } from '../types/music';
 import { getArtists, ArtistFilterParams } from '../services/artists.service';
 import { ARTISTS } from '../data/mockCatalog';
+import { USE_SAMPLE_FALLBACK } from '../config/env';
 
 export const useArtists = (params?: ArtistFilterParams) => {
-  const [artists, setArtists] = useState<Artist[]>(ARTISTS);
-  const [totalCount, setTotalCount] = useState<number>(ARTISTS.length);
+  const [artists, setArtists] = useState<Artist[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -14,16 +15,15 @@ export const useArtists = (params?: ArtistFilterParams) => {
       setLoading(true);
       setError(null);
       const data = await getArtists(params);
-      if (data.results && data.results.length > 0) {
-        setArtists(data.results);
-        setTotalCount(data.count);
-      } else {
-        setArtists(ARTISTS);
-      }
+      const results = data.results ?? [];
+      setArtists(results);
+      setTotalCount(data.count ?? results.length);
     } catch (err: any) {
-      console.warn('useArtists error (using fallback):', err?.message || err);
       setError(err?.message || 'Failed to load artists.');
-      setArtists(ARTISTS);
+      if (__DEV__) console.warn('useArtists error (sample fallback in dev):', err?.message || err);
+      const fallback = USE_SAMPLE_FALLBACK ? ARTISTS : [];
+      setArtists(fallback);
+      setTotalCount(fallback.length);
     } finally {
       setLoading(false);
     }

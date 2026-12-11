@@ -25,7 +25,7 @@ export const useLanguages = (params?: LanguageFilterParams) => {
         setLanguages(FALLBACK_LANGUAGES);
       }
     } catch (err: any) {
-      console.warn('useLanguages error (using fallback):', err?.message || err);
+      if (__DEV__) console.warn('useLanguages error (using fallback):', err?.message || err);
       setError(err?.message || 'Failed to load languages.');
       setLanguages(FALLBACK_LANGUAGES);
     } finally {

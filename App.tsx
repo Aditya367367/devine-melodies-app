@@ -12,12 +12,14 @@ import {
 } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
-import { TRACKS, ALBUMS, ARTISTS } from './src/data/mockCatalog';
+import { TRACKS } from './src/data/mockCatalog';
 import { ScreenRoute, Track } from './src/types/music';
 import { nativeAudio } from './src/utils/nativeAudio';
 
 import { BottomNavBar } from './src/components/BottomNavBar';
 import { FloatingMiniPlayer } from './src/components/FloatingMiniPlayer';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { OfflineBanner } from './src/components/OfflineBanner';
 
 import { HomeScreen } from './src/screens/HomeScreen';
 import { SongsExplorerScreen } from './src/screens/SongsExplorerScreen';
@@ -28,6 +30,7 @@ import { ArtistProfileScreen } from './src/screens/ArtistProfileScreen';
 import { NowPlayingScreen } from './src/screens/NowPlayingScreen';
 import { PrivacyPolicyScreen } from './src/screens/PrivacyPolicyScreen';
 import { SupportScreen } from './src/screens/SupportScreen';
+import { AlbumRoute, ArtistRoute } from './src/screens/DetailRoute';
 import { useSongs, useAlbums, useArtists } from './src/hooks';
 import { MAX_APP_WIDTH } from './src/utils/responsive';
 
@@ -36,13 +39,22 @@ const SUPPORTED_ROUTES = new Set<ScreenRoute>([
 ]);
 
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
+  );
+}
+
+function AppContent() {
   const { songs: catalogSongs } = useSongs();
   const { albums: catalogAlbums, loading: albumsLoading } = useAlbums();
   const { artists: catalogArtists, loading: artistsLoading } = useArtists();
 
-  const allSongs = catalogSongs?.length ? catalogSongs : TRACKS;
-  const allAlbums = catalogAlbums?.length ? catalogAlbums : ALBUMS;
-  const allArtists = catalogArtists?.length ? catalogArtists : ARTISTS;
+  // The hooks return real API data (sample data only in development, on API errors).
+  const allSongs = catalogSongs ?? [];
+  const allAlbums = catalogAlbums ?? [];
+  const allArtists = catalogArtists ?? [];
 
   const [route, setRoute] = useState<ScreenRoute>('home');
   const [slug, setSlug] = useState<string | undefined>(undefined);
@@ -50,6 +62,7 @@ export default function App() {
     { route: 'home' },
   ]);
 
+  // Placeholder until the first play; the player UI stays hidden until then.
   const [currentTrack, setCurrentTrack] = useState<Track>(TRACKS[0]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progressPercent, setProgressPercent] = useState(0);
@@ -174,7 +187,7 @@ export default function App() {
   }, []);
 
   const handleNextTrack = useCallback(() => {
-    const list = allSongsRef.current.length > 0 ? allSongsRef.current : TRACKS;
+    const list = allSongsRef.current;
     if (list.length === 0) return;
 
     const activeTrack = currentTrackRef.current;
@@ -216,8 +229,12 @@ export default function App() {
       nativeAudio.seekTo(0);
       return;
     }
-    const list = allSongs.length > 0 ? allSongs : TRACKS;
-    const index = list.findIndex((track) => track.id === currentTrack.id);
+    const list = allSongs;
+    if (list.length === 0) {
+      nativeAudio.seekTo(0);
+      return;
+    }
+    const index = Math.max(0, list.findIndex((track) => track.id === currentTrack.id));
     startTrack(list[(index - 1 + list.length) % list.length]);
   }, [allSongs, currentTrack, startTrack, progressSeconds]);
 
@@ -263,24 +280,26 @@ export default function App() {
           />
         );
 
-      case 'album-detail': {
-        const album =
-          allAlbums.find((item) => item.slug === slug) ||
-          allAlbums[0] ||
-          ALBUMS[0];
-
+      case 'album-detail':
         return (
-          <AlbumDetailScreen
-            album={album}
-            allTracks={allSongs}
-            currentTrack={currentTrack}
-            isPlaying={isPlaying}
+          <AlbumRoute
+            key={slug}
+            slug={slug}
+            items={allAlbums}
             onBack={handleBack}
-            onPlayTrack={handlePlayTrack}
-            onNavigate={handleNavigate}
+            render={(album) => (
+              <AlbumDetailScreen
+                album={album}
+                allTracks={allSongs}
+                currentTrack={currentTrack}
+                isPlaying={isPlaying}
+                onBack={handleBack}
+                onPlayTrack={handlePlayTrack}
+                onNavigate={handleNavigate}
+              />
+            )}
           />
         );
-      }
 
       case 'artists':
         return (
@@ -291,24 +310,26 @@ export default function App() {
           />
         );
 
-      case 'artist-detail': {
-        const artist =
-          allArtists.find((item) => item.slug === slug) ||
-          allArtists[0] ||
-          ARTISTS[0];
-
+      case 'artist-detail':
         return (
-          <ArtistProfileScreen
-            artist={artist}
-            allTracks={allSongs}
-            currentTrack={currentTrack}
-            isPlaying={isPlaying}
+          <ArtistRoute
+            key={slug}
+            slug={slug}
+            items={allArtists}
             onBack={handleBack}
-            onPlayTrack={handlePlayTrack}
-            onNavigate={handleNavigate}
+            render={(artist) => (
+              <ArtistProfileScreen
+                artist={artist}
+                allTracks={allSongs}
+                currentTrack={currentTrack}
+                isPlaying={isPlaying}
+                onBack={handleBack}
+                onPlayTrack={handlePlayTrack}
+                onNavigate={handleNavigate}
+              />
+            )}
           />
         );
-      }
 
       case 'privacy-policy':
         return <PrivacyPolicyScreen onBack={history.length > 2 ? handleBack : undefined} />;
@@ -342,6 +363,7 @@ export default function App() {
         <StatusBar style="light" />
 
         <View style={styles.appShell}>
+          <OfflineBanner />
           <View style={styles.mainContent}>{renderScreen()}</View>
 
           {/* Floating mini-player appears above the bottom navigation. */}

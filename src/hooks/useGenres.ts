@@ -27,7 +27,7 @@ export const useGenres = (params?: GenreFilterParams) => {
         setGenres(FALLBACK_GENRES);
       }
     } catch (err: any) {
-      console.warn('useGenres error (using fallback):', err?.message || err);
+      if (__DEV__) console.warn('useGenres error (using fallback):', err?.message || err);
       setError(err?.message || 'Failed to load genres.');
       setGenres(FALLBACK_GENRES);
     } finally {

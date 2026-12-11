@@ -2,12 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { HomeScreenConfig } from '../types/music';
 import { getHomeConfig } from '../services/home.service';
 import { TRACKS } from '../data/mockCatalog';
+import { USE_SAMPLE_FALLBACK } from '../config/env';
 
 const DEFAULT_HOME_CONFIG: HomeScreenConfig = {
   title: 'Music Production, Studio & Distribution for Independent Artists',
   subtitle: 'Featured releases & studio spotlight recorded live in Mumbai Studio A',
   heroImageUrl: null,
-  featuredSong: TRACKS[0], // Sacred Resonance fallback
+  // Sample track only in development; release builds fall back to the first real song.
+  featuredSong: USE_SAMPLE_FALLBACK ? TRACKS[0] : null,
   primaryButtonText: 'Stream Master',
   secondaryButtonText: 'View Album',
   secondaryRoute: 'album-detail',
@@ -25,10 +27,10 @@ export const useHomeConfig = () => {
       const data = await getHomeConfig();
       setHomeConfig({
         ...data,
-        featuredSong: data.featuredSong || TRACKS[0],
+        featuredSong: data.featuredSong || DEFAULT_HOME_CONFIG.featuredSong,
       });
     } catch (err: any) {
-      console.warn('useHomeConfig error (using fallback):', err?.message || err);
+      if (__DEV__) console.warn('useHomeConfig error (using defaults):', err?.message || err);
       setError(err?.message || 'Failed to load home top section config.');
       setHomeConfig(DEFAULT_HOME_CONFIG);
     } finally {

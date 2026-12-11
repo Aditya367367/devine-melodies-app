@@ -7,7 +7,9 @@ import {
   FlatList,
   StyleSheet,
 } from 'react-native';
-import { Disc, ChevronRight } from 'lucide-react-native';
+import { EmptyState } from '../components/EmptyState';
+import { colors } from '../theme';
+import { Disc, ChevronRight, Disc3 } from 'lucide-react-native';
 import { Album, ScreenRoute } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
 import { SkeletonBlock } from '../components/Skeleton';
@@ -73,6 +75,13 @@ export const AlbumsDirectoryScreen: React.FC<AlbumsDirectoryScreenProps> = ({
           contentContainerStyle={styles.listContent}
           columnWrapperStyle={isTwoCol ? styles.columnWrapper : undefined}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <EmptyState
+              icon={<Disc3 size={36} color={colors.textMuted} />}
+              title="No albums yet"
+              body="New releases will appear here."
+            />
+          }
           initialNumToRender={8}
           windowSize={5}
           renderItem={({ item }) => (

@@ -2,10 +2,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { Artist } from '../types/music';
 import { getArtistBySlug } from '../services/artists.service';
 import { ARTISTS } from '../data/mockCatalog';
+import { USE_SAMPLE_FALLBACK } from '../config/env';
+
+// Development only: a sample entry with the same slug. Never substitute a different artist.
+const sampleArtist = (slug?: string): Artist | null =>
+  (USE_SAMPLE_FALLBACK && slug ? ARTISTS.find((a) => a.slug === slug) ?? null : null);
 
 export const useArtistDetail = (slug?: string) => {
-  const fallbackArtist = ARTISTS.find((a) => a.slug === slug) || ARTISTS[0];
-  const [artist, setArtist] = useState<Artist>(fallbackArtist);
+  // null until loaded: screens keep showing the artist they were opened with.
+  const [artist, setArtist] = useState<Artist | null>(null);
   const [loading, setLoading] = useState<boolean>(Boolean(slug));
   const [error, setError] = useState<string | null>(null);
 
@@ -17,10 +22,9 @@ export const useArtistDetail = (slug?: string) => {
       const data = await getArtistBySlug(slug);
       setArtist(data);
     } catch (err: any) {
-      console.warn(`useArtistDetail error for ${slug} (using fallback):`, err?.message || err);
+      if (__DEV__) console.warn(`useArtistDetail error for ${slug}:`, err?.message || err);
       setError(err?.message || 'Failed to load artist details.');
-      const local = ARTISTS.find((a) => a.slug === slug) || ARTISTS[0];
-      setArtist(local);
+      setArtist(sampleArtist(slug));
     } finally {
       setLoading(false);
     }

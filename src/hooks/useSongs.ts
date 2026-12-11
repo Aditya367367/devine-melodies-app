@@ -2,6 +2,43 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Track } from '../types/music';
 import { getSongs, SongFilterParams } from '../services/songs.service';
 import { TRACKS } from '../data/mockCatalog';
+import { USE_SAMPLE_FALLBACK } from '../config/env';
+
+/** Development-only: filter the bundled sample catalogue like the API would. */
+const filterSampleTracks = (params?: SongFilterParams): Track[] => {
+  let filtered = [...TRACKS];
+  if (params?.genre && params.genre !== 'All') {
+    filtered = filtered.filter(s => s.genre?.toLowerCase() === params.genre!.toLowerCase());
+  }
+  if (params?.search) {
+    const q = params.search.toLowerCase();
+    filtered = filtered.filter(s =>
+      s.title.toLowerCase().includes(q) ||
+      s.artistDisplay.toLowerCase().includes(q) ||
+      s.albumTitle.toLowerCase().includes(q)
+    );
+  }
+  if (params?.language && params.language.toLowerCase() !== 'all') {
+    filtered = filtered.filter(s => s.language.toLowerCase() === params.language!.toLowerCase());
+  }
+  if (params?.artist && params.artist.toLowerCase() !== 'all') {
+    const artistParam = params.artist.toLowerCase();
+    const artistNameFromSlug = artistParam.replace(/-/g, ' ');
+    filtered = filtered.filter(s =>
+      s.artists.some(artist => artist.slug.toLowerCase() === artistParam) ||
+      s.artistDisplay.toLowerCase().includes(artistParam) ||
+      s.artistDisplay.toLowerCase().includes(artistNameFromSlug)
+    );
+  }
+  if (params?.album && params.album.toLowerCase() !== 'all') {
+    const albumParam = params.album.toLowerCase();
+    filtered = filtered.filter(s =>
+      s.albumSlug.toLowerCase() === albumParam ||
+      s.albumTitle.toLowerCase() === albumParam
+    );
+  }
+  return filtered;
+};
 
 export const useSongs = (params?: SongFilterParams) => {
   const [songs, setSongs] = useState<Track[]>([]);
@@ -22,57 +59,25 @@ export const useSongs = (params?: SongFilterParams) => {
       }
       setError(null);
       const data = await getSongs({ ...params, page });
-      if (data.results && data.results.length > 0) {
-        if (append) {
-          setSongs(prev => [...prev, ...data.results]);
-        } else {
-          setSongs(data.results);
-        }
-        setTotalCount(data.count);
-        setTotalPages(data.totalPages);
-        setCurrentPage(data.currentPage);
-      } else if (!append) {
-        // Fallback filter locally
-        let filtered = [...TRACKS];
-        if (params?.genre && params.genre !== 'All') {
-          filtered = filtered.filter(s => s.genre?.toLowerCase() === params.genre!.toLowerCase());
-        }
-        if (params?.search) {
-          const q = params.search.toLowerCase();
-          filtered = filtered.filter(s =>
-            s.title.toLowerCase().includes(q) ||
-            s.artistDisplay.toLowerCase().includes(q) ||
-            s.albumTitle.toLowerCase().includes(q)
-          );
-        }
-        if (params?.language && params.language.toLowerCase() !== 'all') {
-          filtered = filtered.filter(s => s.language.toLowerCase() === params.language!.toLowerCase());
-        }
-        if (params?.artist && params.artist.toLowerCase() !== 'all') {
-          const artistParam = params.artist.toLowerCase();
-          const artistNameFromSlug = artistParam.replace(/-/g, ' ');
-          filtered = filtered.filter(s =>
-            s.artists.some(artist => artist.slug.toLowerCase() === artistParam) ||
-            s.artistDisplay.toLowerCase().includes(artistParam) ||
-            s.artistDisplay.toLowerCase().includes(artistNameFromSlug)
-          );
-        }
-        if (params?.album && params.album.toLowerCase() !== 'all') {
-          const albumParam = params.album.toLowerCase();
-          filtered = filtered.filter(s =>
-            s.albumSlug.toLowerCase() === albumParam ||
-            s.albumTitle.toLowerCase() === albumParam
-          );
-        }
-        setSongs(filtered);
-        setTotalCount(filtered.length);
+      const results = data.results ?? [];
+      // An empty result is a real answer (e.g. a search with no matches): show it as empty.
+      if (append) {
+        setSongs(prev => [...prev, ...results]);
+      } else {
+        setSongs(results);
       }
+      setTotalCount(data.count ?? results.length);
+      setTotalPages(data.totalPages ?? 1);
+      setCurrentPage(data.currentPage ?? page);
     } catch (err: any) {
-      console.warn('useSongs error (using mock fallback):', err?.message || err);
       setError(err?.message || 'Failed to load songs.');
       if (!append) {
-        setSongs(TRACKS);
-        setTotalCount(TRACKS.length);
+        const fallback = USE_SAMPLE_FALLBACK ? filterSampleTracks(params) : [];
+        if (__DEV__) console.warn('useSongs error (sample fallback in dev):', err?.message || err);
+        setSongs(fallback);
+        setTotalCount(fallback.length);
+        setTotalPages(1);
+        setCurrentPage(1);
       }
     } finally {
       setLoading(false);

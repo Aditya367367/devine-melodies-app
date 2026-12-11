@@ -179,137 +179,143 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       )}
 
-      {/* Trending Tracks Section - Filtered strictly by is_trending = true */}
-      <View style={styles.sectionHeader}>
-        <View style={styles.sectionTitleRow}>
-          <Text style={styles.sectionTitle}>Trending Devotional & Sufi</Text>
-          <View style={styles.trendingBadge}>
-            <Text style={styles.trendingBadgeText}>LIVE</Text>
+      {(trendingLoading || displayedTrending.length > 0) && (<>
+        {/* Trending Tracks Section - Filtered strictly by is_trending = true */}
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>Trending Devotional & Sufi</Text>
+            <View style={styles.trendingBadge}>
+              <Text style={styles.trendingBadgeText}>LIVE</Text>
+            </View>
           </View>
+          <TouchableOpacity
+            onPress={() => onNavigate('songs')}
+            style={styles.seeAllRow}
+          >
+            <Text style={styles.seeAllText}>Explore</Text>
+            <ChevronRight size={14} color="#D9A441" />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          onPress={() => onNavigate('songs')}
-          style={styles.seeAllRow}
-        >
-          <Text style={styles.seeAllText}>Explore</Text>
-          <ChevronRight size={14} color="#D9A441" />
-        </TouchableOpacity>
-      </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.horizontalScroll}
-      >
-        {trendingLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} width={trackCardWidth} />) : displayedTrending.map((track) => {
-          const isThisPlaying = currentTrack.id === track.id && isPlaying;
-          return (
-            <TouchableOpacity
-              key={track.id}
-              style={[styles.trackCard, { width: trackCardWidth }]}
-              activeOpacity={0.8}
-              onPress={() => onPlayTrack(track)}
-            >
-              <View style={[styles.trackCoverWrapper, { width: trackCardWidth, height: trackCardWidth }]}>
-                <Image
-                  source={resolveImage(track.coverArt)}
-                  style={styles.trackCover}
-                />
-                <View style={styles.playOverlayBadge}>
-                  {isThisPlaying ? (
-                    <Pause size={14} color="#0B0B0E" />
-                  ) : (
-                    <Play size={14} color="#0B0B0E" style={{ marginLeft: 2 }} />
-                  )}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.horizontalScroll}
+        >
+          {trendingLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} width={trackCardWidth} />) : displayedTrending.map((track) => {
+            const isThisPlaying = currentTrack.id === track.id && isPlaying;
+            return (
+              <TouchableOpacity
+                key={track.id}
+                style={[styles.trackCard, { width: trackCardWidth }]}
+                activeOpacity={0.8}
+                onPress={() => onPlayTrack(track)}
+              >
+                <View style={[styles.trackCoverWrapper, { width: trackCardWidth, height: trackCardWidth }]}>
+                  <Image
+                    source={resolveImage(track.coverArt)}
+                    style={styles.trackCover}
+                  />
+                  <View style={styles.playOverlayBadge}>
+                    {isThisPlaying ? (
+                      <Pause size={14} color="#0B0B0E" />
+                    ) : (
+                      <Play size={14} color="#0B0B0E" style={{ marginLeft: 2 }} />
+                    )}
+                  </View>
                 </View>
-              </View>
-              <Text style={styles.trackCardTitle} numberOfLines={1}>
-                {track.title}
+                <Text style={styles.trackCardTitle} numberOfLines={1}>
+                  {track.title}
+                </Text>
+                <Text style={styles.trackCardArtist} numberOfLines={1}>
+                  {track.artistDisplay}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </>)}
+
+      {(albumsLoading || displayedAlbums.length > 0) && (<>
+        {/* Studio Albums Section */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Albums</Text>
+          <TouchableOpacity
+            onPress={() => onNavigate('albums')}
+            style={styles.seeAllRow}
+          >
+            <Text style={styles.seeAllText}>All Albums</Text>
+            <ChevronRight size={14} color="#D9A441" />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.horizontalScroll}
+        >
+          {albumsLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} kind="album" width={albumCardWidth} />) : displayedAlbums.map((album) => (
+            <TouchableOpacity
+              key={album.id}
+              style={[styles.albumCard, { width: albumCardWidth }]}
+              activeOpacity={0.8}
+              onPress={() => onNavigate('album-detail', album.slug)}
+            >
+              <Image
+                source={resolveImage(album.coverArt)}
+                style={[styles.albumCover, { width: albumCardWidth, height: albumCoverHeight }]}
+                resizeMode="cover"
+              />
+              <Text style={styles.albumTitle} numberOfLines={1}>
+                {album.title}
               </Text>
-              <Text style={styles.trackCardArtist} numberOfLines={1}>
-                {track.artistDisplay}
+              <Text style={styles.albumMeta} numberOfLines={1}>
+                {album.songCount} Tracks · {album.genre}
               </Text>
             </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+          ))}
+        </ScrollView>
+      </>)}
 
-      {/* Studio Albums Section */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Albums</Text>
-        <TouchableOpacity
-          onPress={() => onNavigate('albums')}
-          style={styles.seeAllRow}
-        >
-          <Text style={styles.seeAllText}>All Albums</Text>
-          <ChevronRight size={14} color="#D9A441" />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.horizontalScroll}
-      >
-        {albumsLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} kind="album" width={albumCardWidth} />) : displayedAlbums.map((album) => (
+      {(artistsLoading || displayedArtists.length > 0) && (<>
+        {/* Verified Artists & Composers */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Studio Artists & Vocalists</Text>
           <TouchableOpacity
-            key={album.id}
-            style={[styles.albumCard, { width: albumCardWidth }]}
-            activeOpacity={0.8}
-            onPress={() => onNavigate('album-detail', album.slug)}
+            onPress={() => onNavigate('artists')}
+            style={styles.seeAllRow}
           >
-            <Image
-              source={resolveImage(album.coverArt)}
-              style={[styles.albumCover, { width: albumCardWidth, height: albumCoverHeight }]}
-              resizeMode="cover"
-            />
-            <Text style={styles.albumTitle} numberOfLines={1}>
-              {album.title}
-            </Text>
-            <Text style={styles.albumMeta} numberOfLines={1}>
-              {album.songCount} Tracks · {album.genre}
-            </Text>
+            <Text style={styles.seeAllText}>View Roster</Text>
+            <ChevronRight size={14} color="#D9A441" />
           </TouchableOpacity>
-        ))}
-      </ScrollView>
+        </View>
 
-      {/* Verified Artists & Composers */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Studio Artists & Vocalists</Text>
-        <TouchableOpacity
-          onPress={() => onNavigate('artists')}
-          style={styles.seeAllRow}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.horizontalScroll}
         >
-          <Text style={styles.seeAllText}>View Roster</Text>
-          <ChevronRight size={14} color="#D9A441" />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.horizontalScroll}
-      >
-        {artistsLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} kind="artist" />) : displayedArtists.map((artist) => (
-          <TouchableOpacity
-            key={artist.id}
-            style={styles.artistCard}
-            activeOpacity={0.8}
-            onPress={() => onNavigate('artist-detail', artist.slug)}
-          >
-            <Image
-              source={resolveImage(artist.avatar)}
-              style={styles.artistAvatar}
-            />
-            <Text style={styles.artistName} numberOfLines={1}>
-              {artist.name}
-            </Text>
-            <Text style={styles.artistRole} numberOfLines={1}>
-              {artist.role}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+          {artistsLoading ? [0, 1, 2].map((item) => <HorizontalCardSkeleton key={item} kind="artist" />) : displayedArtists.map((artist) => (
+            <TouchableOpacity
+              key={artist.id}
+              style={styles.artistCard}
+              activeOpacity={0.8}
+              onPress={() => onNavigate('artist-detail', artist.slug)}
+            >
+              <Image
+                source={resolveImage(artist.avatar)}
+                style={styles.artistAvatar}
+              />
+              <Text style={styles.artistName} numberOfLines={1}>
+                {artist.name}
+              </Text>
+              <Text style={styles.artistRole} numberOfLines={1}>
+                {artist.role}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </>)}
 
       {/* Studio Capabilities Card */}
       {/* <View style={styles.servicesBanner}>

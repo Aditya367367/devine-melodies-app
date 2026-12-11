@@ -6,6 +6,7 @@ import axios, {
 
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import { reportApiReachable } from './connectivity';
 
 // ======================================================
 // FIND DEVELOPMENT COMPUTER IP
@@ -66,7 +67,7 @@ export const getDefaultBaseUrl = (): string => {
   }
 
   console.error(
-    'Production API URL is not configured.'
+    'Production API URL is not configured. Set EXPO_PUBLIC_API_URL in the eas.json build profile.'
   );
 
   return '';
@@ -78,7 +79,9 @@ export const getDefaultBaseUrl = (): string => {
 
 const BASE_URL = getDefaultBaseUrl();
 
-console.log('API Base URL:', BASE_URL);
+if (__DEV__) {
+  console.log('API Base URL:', BASE_URL);
+}
 
 // ======================================================
 // NORMALIZED ERROR TYPE
@@ -129,7 +132,7 @@ export const normalizeError = (
     if (axiosError.request) {
       return {
         message:
-          'Network error: Server is unreachable. Check your backend connection.',
+          'Could not reach Divine Melodies. Check your internet connection.',
 
         isNetworkError: true,
 
@@ -182,10 +185,16 @@ apiClient.interceptors.request.use(
 // ======================================================
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    reportApiReachable(true);
+    return response;
+  },
 
   (error) => {
-    return Promise.reject(normalizeError(error));
+    const normalized = normalizeError(error);
+    // Any HTTP response (even 4xx/5xx) proves the server is reachable.
+    reportApiReachable(!normalized.isNetworkError);
+    return Promise.reject(normalized);
   }
 );
 

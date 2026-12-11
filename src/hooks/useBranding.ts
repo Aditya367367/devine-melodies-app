@@ -25,7 +25,7 @@ export const useBranding = () => {
       const data = await getBranding();
       setBranding(data);
     } catch (err: any) {
-      console.warn('useBranding error (using fallback):', err?.message || err);
+      if (__DEV__) console.warn('useBranding error (using fallback):', err?.message || err);
       setError(err?.message || 'Failed to load branding.');
       // Keep DEFAULT_BRANDING as fallback
     } finally {

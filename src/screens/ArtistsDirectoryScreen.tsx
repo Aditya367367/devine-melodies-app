@@ -7,7 +7,9 @@ import {
   FlatList,
   StyleSheet,
 } from 'react-native';
-import { Users, CheckCircle, ChevronRight } from 'lucide-react-native';
+import { EmptyState } from '../components/EmptyState';
+import { colors } from '../theme';
+import { Users, CheckCircle, ChevronRight, MicVocal } from 'lucide-react-native';
 import { Artist, ScreenRoute } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
 import { ListRowSkeleton } from '../components/Skeleton';
@@ -39,6 +41,13 @@ export const ArtistsDirectoryScreen: React.FC<ArtistsDirectoryScreenProps> = ({
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <EmptyState
+            icon={<MicVocal size={36} color={colors.textMuted} />}
+            title="No artists yet"
+            body="Studio artists will appear here."
+          />
+        }
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.artistCard}
