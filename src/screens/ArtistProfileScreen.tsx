@@ -48,6 +48,10 @@ export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
   const { artist: liveArtist, loading } = useArtistDetail(initialArtist?.slug);
   const artist = liveArtist || initialArtist;
   const { songs: artistTracks, loading: tracksLoading } = useSongs({ artist: artist.slug });
+  const hasLocation = !!artist.location?.trim();
+  const followerCount = artist.followers?.trim() ?? '';
+  const hasFollowers = followerCount !== '' && followerCount !== '0';
+  const hasBio = !!artist.bio?.trim();
 
   if (loading || tracksLoading) {
     return <View style={styles.container}><DetailSkeleton /></View>;
@@ -101,17 +105,23 @@ export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
 
         <Text style={styles.artistRole}>{artist.role}</Text>
 
-        <View style={styles.locationRow}>
-          <MapPin size={12} color="#71717A" />
-          <Text style={styles.locationText}>{artist.location}</Text>
-          <Text style={styles.dot}>·</Text>
-          <Text style={styles.followersText}>{artist.followers} followers</Text>
-        </View>
+        {(hasLocation || hasFollowers) && (
+          <View style={styles.locationRow}>
+            {hasLocation && <>
+              <MapPin size={12} color="#71717A" />
+              <Text style={styles.locationText}>{artist.location}</Text>
+            </>}
+            {hasLocation && hasFollowers && <Text style={styles.dot}>·</Text>}
+            {hasFollowers && <Text style={styles.followersText}>{artist.followers} followers</Text>}
+          </View>
+        )}
 
-        {/* Bio */}
-        <View style={styles.bioCard}>
-          <Text style={styles.bioText}>{artist.bio}</Text>
-        </View>
+        {/* Bio: hidden until the admin adds one */}
+        {hasBio && (
+          <View style={styles.bioCard}>
+            <Text style={styles.bioText}>{artist.bio}</Text>
+          </View>
+        )}
 
         {socialLinks.length > 0 && (
           <View style={styles.socialSection}>
