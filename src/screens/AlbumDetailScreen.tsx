@@ -19,6 +19,7 @@ import { Album, ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
 import { useAlbumDetail } from '../hooks/useAlbumDetail';
 import { DetailSkeleton } from '../components/Skeleton';
+import { joinMeta } from '../utils/format';
 
 interface AlbumDetailScreenProps {
   album: Album;
@@ -63,12 +64,12 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
         artistDisplay: album.primaryArtist,
         albumTitle: album.title,
         albumSlug: album.slug,
-        durationSec: entry.durationSec || 240,
-        durationFormatted: entry.durationFormatted || '4:00',
+        durationSec: entry.durationSec || 0,
+        durationFormatted: entry.durationFormatted || '',
         coverArt: album.coverArt,
         audioUrl: entry.audioUrl,
         releaseYear: album.releaseYear,
-        releaseDate: album.releaseDate || '2026-01-01',
+        releaseDate: album.releaseDate || '',
         genre: album.genre,
         language: 'Hindi',
         label: 'DivineMelodies',
@@ -115,20 +116,22 @@ export const AlbumDetailScreen: React.FC<AlbumDetailScreenProps> = ({
             <Radio size={12} color="#D9A441" />
             <Text style={styles.badgeText}>HD Audio</Text>
           </View>
-          <View style={styles.genreBadge}>
-            <Text style={styles.genreBadgeText}>{album.genre}</Text>
-          </View>
+          {!!album.genre && (
+            <View style={styles.genreBadge}>
+              <Text style={styles.genreBadgeText}>{album.genre}</Text>
+            </View>
+          )}
         </View>
 
         <Text style={styles.albumTitle}>{album.title}</Text>
         <TouchableOpacity
           onPress={() => onNavigate('artist-detail', album.artistSlug)}
         >
-          <Text style={styles.artistName}>{album.primaryArtist}</Text>
+          {!!album.primaryArtist && <Text style={styles.artistName}>{album.primaryArtist}</Text>}
         </TouchableOpacity>
 
         <Text style={styles.metaInfo}>
-          {album.releaseYear} · {album.songCount} Tracks · {album.totalDuration}
+          {joinMeta(album.releaseYear, `${album.songCount} ${album.songCount === 1 ? 'Track' : 'Tracks'}`, album.totalDuration)}
         </Text>
 
         {albumTracks.length > 0 && (

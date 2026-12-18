@@ -14,6 +14,7 @@ import { Album, ScreenRoute } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
 import { SkeletonBlock } from '../components/Skeleton';
 import { useResponsiveLayout } from '../utils/responsive';
+import { joinMeta } from '../utils/format';
 
 interface AlbumsDirectoryScreenProps {
   albums?: Album[];
@@ -103,9 +104,11 @@ export const AlbumsDirectoryScreen: React.FC<AlbumsDirectoryScreenProps> = ({
                   style={styles.albumCover}
                   resizeMode="cover"
                 />
-                <View style={styles.yearBadge}>
-                  <Text style={styles.yearBadgeText}>{item.releaseYear}</Text>
-                </View>
+                {!!item.releaseYear && (
+                  <View style={styles.yearBadge}>
+                    <Text style={styles.yearBadgeText}>{item.releaseYear}</Text>
+                  </View>
+                )}
               </View>
 
               <View style={styles.cardBody}>
@@ -118,7 +121,7 @@ export const AlbumsDirectoryScreen: React.FC<AlbumsDirectoryScreenProps> = ({
                 <View style={styles.metaRow}>
                   <Disc size={11} color="#D9A441" />
                   <Text style={styles.metaText} numberOfLines={1}>
-                    {item.songCount} tracks · {item.genre}
+                    {joinMeta(`${item.songCount} ${item.songCount === 1 ? 'track' : 'tracks'}`, item.genre)}
                   </Text>
                 </View>
               </View>

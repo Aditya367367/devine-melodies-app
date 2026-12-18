@@ -18,7 +18,6 @@
     },
     "android": {
       "package": "com.divinemelodies.app",
-      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#0B0B0E",
         "foregroundImage": "./assets/android-icon-foreground.png",

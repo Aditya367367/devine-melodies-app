@@ -7,6 +7,7 @@ import {
   PaginatedResponse,
   AlbumTrackEntry,
 } from '../types/music';
+import { formatTotalDuration } from '../utils/format';
 
 const DEFAULT_COVER = '/src/assets/images/album_sacred_resonance_1795070598832.jpg';
 const DEFAULT_AVATAR = '/src/assets/images/artist_aria_vox_1795070591904.jpg';
@@ -46,16 +47,16 @@ export const normalizeTrack = (raw: any): Track => {
           role: (a.role_name || a.role || 'Singer') as any,
         }))
       : [],
-    albumSlug: raw.album_slug || raw.albumSlug || 'ethereal-echoes',
-    albumTitle: raw.album_title || raw.albumTitle || 'Studio Collection',
-    releaseYear: Number(raw.release_year || raw.releaseYear || 2026),
-    releaseDate: raw.release_date || raw.releaseDate || '2026-09-18',
-    genre: raw.genre || 'Sufi Fusion',
+    albumSlug: raw.album_slug || raw.albumSlug || '',
+    albumTitle: raw.album_title || raw.albumTitle || '',
+    releaseYear: Number(raw.release_year || raw.releaseYear || 0),
+    releaseDate: raw.release_date || raw.releaseDate || '',
+    genre: raw.genre || '',
     language: (raw.language || 'Hindi') as any,
     label: (raw.label || 'DivineMelodies') as any,
     isrc: raw.isrc || '',
-    durationSec: Number(raw.duration_seconds || raw.durationSec || 300),
-    durationFormatted: raw.duration || raw.durationFormatted || '05:00',
+    durationSec: Number(raw.duration_seconds || raw.durationSec || 0),
+    durationFormatted: raw.duration || raw.durationFormatted || '',
     coverArt: resolvedCover,
     audioUrl: raw.resolved_audio_url || raw.audio_url || raw.audioUrl || '',
     accentColor: raw.accent_color || raw.accentColor || '#22D3EE',
@@ -71,6 +72,13 @@ export const normalizeTrack = (raw: any): Track => {
   };
 };
 
+/** One credited vocalist across all tracks → that name; several → "Various Artists"; none → empty. */
+const inferAlbumArtist = (tracks: AlbumTrackEntry[]): string => {
+  const names = Array.from(new Set(tracks.map((t) => t.featuredVocalist.trim()).filter(Boolean)));
+  if (names.length === 1) return names[0];
+  return names.length > 1 ? 'Various Artists' : '';
+};
+
 export const normalizeAlbum = (raw: any): Album => {
   if (!raw) {
     throw new Error('Raw album payload is empty');
@@ -82,21 +90,22 @@ export const normalizeAlbum = (raw: any): Album => {
     slug: s.slug || '',
     title: s.title || '',
     featuredVocalist: s.artist_display || '',
-    durationFormatted: s.duration || '04:00',
-    durationSec: Number(s.duration_seconds || 240),
+    durationFormatted: s.duration || '',
+    durationSec: Number(s.duration_seconds || 0),
   }));
 
   return {
     id: String(raw.id || raw.slug || Math.random()),
     slug: raw.slug || '',
     title: raw.title || 'Untitled Album',
-    primaryArtist: raw.primary_artist_name || raw.primaryArtist || 'Various Artists',
+    primaryArtist: raw.primary_artist_name || raw.primaryArtist || inferAlbumArtist(tracks),
     artistSlug: raw.primary_artist_slug || raw.artistSlug || '',
-    releaseYear: Number(raw.release_year || raw.releaseYear || 2026),
-    releaseDate: raw.release_date || raw.releaseDate || '2026-09-18',
-    genre: raw.genre || 'Sufi Fusion',
+    releaseYear: Number(raw.release_year || raw.releaseYear || 0),
+    releaseDate: raw.release_date || raw.releaseDate || '',
+    genre: raw.genre || '',
     songCount: Number(raw.song_count || raw.songCount || tracks.length || 0),
-    totalDuration: raw.total_duration || raw.totalDuration || '45 mins',
+    totalDuration: raw.total_duration || raw.totalDuration
+      || formatTotalDuration(tracks.reduce((sum, t) => sum + t.durationSec, 0)),
     coverArt: raw.cover_art_url || raw.cover_art || raw.coverArt || DEFAULT_COVER,
     isFeatured: Boolean(raw.is_featured ?? raw.isFeatured),
     auroraFrom: '#22D3EE',
@@ -114,15 +123,15 @@ export const normalizeArtist = (raw: any): Artist => {
     id: String(raw.id || raw.slug || Math.random()),
     slug: raw.slug || '',
     name: raw.name || 'Artist',
-    role: raw.role_display || raw.role || 'Vocalist & Composer',
+    role: raw.role_display || raw.role || '',
     avatar: raw.avatar_url || raw.avatar || raw.avatar || DEFAULT_AVATAR,
     bannerArt: raw.banner_url || raw.banner_art || raw.bannerArt || DEFAULT_COVER,
     songCount: Number(raw.song_count || raw.songCount || 0),
-    followers: String(raw.followers_count || raw.followers || '100K'),
-    verified: Boolean(raw.is_verified ?? raw.verified ?? true),
+    followers: String(raw.followers_count || raw.followers || ''),
+    verified: Boolean(raw.is_verified ?? raw.verified ?? false),
     featured: Boolean(raw.is_featured ?? raw.featured),
     bio: raw.bio || '',
-    location: raw.location || 'Mumbai, India',
+    location: raw.location || '',
     socials: {
       spotify: raw.spotify || '',
       appleMusic: raw.apple_music || '',
@@ -161,9 +170,9 @@ export const normalizeBranding = (raw: any): AppBranding => {
     siteDescription: raw.site_description || '',
     logoUrl: raw.logo_url || raw.logo || null,
     faviconUrl: raw.favicon_url || raw.favicon || null,
-    contactEmail: raw.contact_email || 'contact@divinemelodies.com',
-    contactPhone: raw.contact_phone || '+91 22 2640 8891',
-    contactAddress: raw.contact_address || 'Studio A, Bandra West, Mumbai',
+    contactEmail: raw.contact_email || '',
+    contactPhone: raw.contact_phone || '',
+    contactAddress: raw.contact_address || '',
     spotifyUrl: raw.spotify_url || '',
     appleMusicUrl: raw.apple_music_url || '',
     youtubeUrl: raw.youtube_url || '',

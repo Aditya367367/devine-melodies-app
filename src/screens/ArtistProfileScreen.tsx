@@ -25,6 +25,7 @@ import { resolveImage } from '../utils/imageResolver';
 import { useArtistDetail } from '../hooks/useArtistDetail';
 import { useSongs } from '../hooks/useSongs';
 import { DetailSkeleton } from '../components/Skeleton';
+import { joinMeta } from '../utils/format';
 
 interface ArtistProfileScreenProps {
   artist: Artist;
@@ -103,7 +104,7 @@ export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
           )}
         </View>
 
-        <Text style={styles.artistRole}>{artist.role}</Text>
+        {!!artist.role && <Text style={styles.artistRole}>{artist.role}</Text>}
 
         {(hasLocation || hasFollowers) && (
           <View style={styles.locationRow}>
@@ -179,7 +180,7 @@ export const ArtistProfileScreen: React.FC<ArtistProfileScreenProps> = ({
                   {item.title}
                 </Text>
                 <Text style={styles.trackAlbum} numberOfLines={1}>
-                  {item.albumTitle} · {item.genre}
+                  {joinMeta(item.albumTitle, item.genre)}
                 </Text>
               </View>
 

@@ -25,6 +25,7 @@ import { useBranding } from '../hooks/useBranding';
 import { HorizontalCardSkeleton, SkeletonBlock } from '../components/Skeleton';
 import { useResponsiveLayout } from '../utils/responsive';
 import { LinearGradient } from 'expo-linear-gradient';
+import { joinMeta } from '../utils/format';
 
 interface HomeScreenProps {
   tracks?: Track[];
@@ -132,7 +133,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <Radio size={12} color="#D9A441" />
                 <Text style={styles.spotlightText}>SPOTLIGHT RELEASE</Text>
               </View>
-              <Text style={styles.heroYear}>{featuredTrack.releaseYear}</Text>
+              {!!featuredTrack.releaseYear && <Text style={styles.heroYear}>{featuredTrack.releaseYear}</Text>}
             </View>
 
             <Text style={styles.heroTrackTitle} numberOfLines={2}>
@@ -270,7 +271,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 {album.title}
               </Text>
               <Text style={styles.albumMeta} numberOfLines={1}>
-                {album.songCount} Tracks · {album.genre}
+                {joinMeta(`${album.songCount} ${album.songCount === 1 ? 'Track' : 'Tracks'}`, album.genre)}
               </Text>
             </TouchableOpacity>
           ))}

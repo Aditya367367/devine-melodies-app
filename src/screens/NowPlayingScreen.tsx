@@ -24,6 +24,7 @@ import {
 import { ScreenRoute, Track } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
 import Slider from '@react-native-community/slider';
+import { joinMeta } from '../utils/format';
 
 interface NowPlayingScreenProps {
   track: Track;
@@ -121,9 +122,11 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
         {/* Track Info & Metadata */}
         <View style={styles.trackInfoSection}>
           <View style={styles.badgeRow}>
-            <View style={styles.badgeSecondary}>
-              <Text style={styles.badgeSecondaryText}>{track.genre}</Text>
-            </View>
+            {!!track.genre && (
+              <View style={styles.badgeSecondary}>
+                <Text style={styles.badgeSecondaryText}>{track.genre}</Text>
+              </View>
+            )}
           </View>
 
           <Text style={styles.trackTitle}>{track.title}</Text>
@@ -241,9 +244,9 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
 
         {/* ISRC & Credits Footnote */}
         <View style={styles.creditsFooter}>
-          <Text style={styles.creditsText}>ISRC: {track.isrc}</Text>
+          {!!track.isrc && <Text style={styles.creditsText}>ISRC: {track.isrc}</Text>}
           <Text style={styles.creditsText}>
-            Produced by {track.producerCredits} · {track.releaseYear} {track.label}
+            {joinMeta(track.producerCredits && `Produced by ${track.producerCredits}`, track.releaseYear, track.label)}
           </Text>
         </View>
       </ScrollView>

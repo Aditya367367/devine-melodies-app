@@ -13,6 +13,7 @@ import { Users, CheckCircle, ChevronRight, MicVocal } from 'lucide-react-native'
 import { Artist, ScreenRoute } from '../types/music';
 import { resolveImage } from '../utils/imageResolver';
 import { ListRowSkeleton } from '../components/Skeleton';
+import { joinMeta } from '../utils/format';
 
 interface ArtistsDirectoryScreenProps {
   artists?: Artist[];
@@ -68,9 +69,12 @@ export const ArtistsDirectoryScreen: React.FC<ArtistsDirectoryScreenProps> = ({
                   <CheckCircle size={14} color="#D9A441" style={{ marginLeft: 4 }} />
                 )}
               </View>
-              <Text style={styles.roleText}>{item.role}</Text>
+              {!!item.role && <Text style={styles.roleText}>{item.role}</Text>}
               <Text style={styles.followersText}>
-                {item.followers} followers · {item.songCount} releases
+                {joinMeta(
+                  item.followers && item.followers !== '0' && `${item.followers} followers`,
+                  `${item.songCount} ${item.songCount === 1 ? 'release' : 'releases'}`,
+                )}
               </Text>
             </View>
 

@@ -52,7 +52,7 @@ export const FloatingMiniPlayer: React.FC<FloatingMiniPlayerProps> = ({
             <Text style={styles.title} numberOfLines={1}>{track.title}</Text>
             <View style={styles.detailRow}>
               <Text style={styles.artist} numberOfLines={1}>{track.artistDisplay}</Text>
-              <Text style={styles.time}>{elapsedMinutes}:{elapsedSeconds} / {track.durationFormatted}</Text>
+              <Text style={styles.time}>{elapsedMinutes}:{elapsedSeconds}{track.durationFormatted ? ` / ${track.durationFormatted}` : ''}</Text>
             </View>
           </View>
         </Pressable>

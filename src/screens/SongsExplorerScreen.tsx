@@ -21,6 +21,7 @@ import { useLanguages } from '../hooks/useLanguages';
 import { useDebounce } from '../hooks/useDebounce';
 import { ListRowSkeleton } from '../components/Skeleton';
 import { useResponsiveLayout } from '../utils/responsive';
+import { joinMeta } from '../utils/format';
 
 interface SongsExplorerScreenProps {
   tracks?: Track[];
@@ -159,7 +160,7 @@ export const SongsExplorerScreen: React.FC<SongsExplorerScreenProps> = ({
             {item.title}
           </Text>
           <Text style={styles.trackArtist} numberOfLines={1}>
-            {item.artistDisplay} · {item.genre}
+            {joinMeta(item.artistDisplay, item.genre)}
           </Text>
         </View>
 

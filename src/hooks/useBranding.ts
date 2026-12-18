@@ -8,9 +8,9 @@ const DEFAULT_BRANDING: AppBranding = {
   siteDescription: 'Spiritual, Sufi and Devotional Studio Productions',
   logoUrl: null,
   faviconUrl: null,
-  contactEmail: 'contact@divinemelodies.com',
-  contactPhone: '+91 22 2640 8891',
-  contactAddress: 'Studio A, Bandra West, Mumbai',
+  contactEmail: '',
+  contactPhone: '',
+  contactAddress: '',
 };
 
 export const useBranding = () => {
