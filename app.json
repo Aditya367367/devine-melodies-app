@@ -37,6 +37,19 @@
     },
     "plugins": [
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 280,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B0B0E",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0B0B0E"
+          }
+        }
+      ],
+      [
         "expo-audio",
         {
           "enableBackgroundPlayback": true,
