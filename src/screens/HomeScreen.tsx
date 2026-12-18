@@ -185,7 +185,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <View style={styles.sectionTitleRow}>
             <Text style={styles.sectionTitle}>Trending Devotional & Sufi</Text>
             <View style={styles.trendingBadge}>
-              <Text style={styles.trendingBadgeText}>LIVE</Text>
+              <Text style={styles.trendingBadgeText}>LATEST</Text>
             </View>
           </View>
           <TouchableOpacity

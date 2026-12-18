@@ -18,7 +18,6 @@ import {
   Pause,
   SkipForward,
   Repeat,
-  Radio,
   FileText,
   Sparkles,
 } from 'lucide-react-native';
@@ -122,10 +121,6 @@ export const NowPlayingScreen: React.FC<NowPlayingScreenProps> = ({
         {/* Track Info & Metadata */}
         <View style={styles.trackInfoSection}>
           <View style={styles.badgeRow}>
-            <View style={styles.badge}>
-              <Radio size={12} color="#D9A441" />
-              <Text style={styles.badgeText}>Dolby Atmos</Text>
-            </View>
             <View style={styles.badgeSecondary}>
               <Text style={styles.badgeSecondaryText}>{track.genre}</Text>
             </View>
@@ -316,20 +311,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginBottom: 10,
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(217, 164, 65, 0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#D9A441',
   },
   badgeSecondary: {
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
